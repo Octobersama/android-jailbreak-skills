@@ -38,6 +38,10 @@ _Avoid_: 设备信息, 设备快照
 设备工作区中的 `docs/cve-candidates.md`，记录漏洞候选、来源、匹配依据和核实状态。  
 _Avoid_: CVE 列表, 漏洞清单
 
+**目标候选筛选（`candidate-screening`）**:
+在 `kernel-analysis` 后、`cve-research` 前，用设备画像和内核证据排除明确不可用 CVE，并按公开项目接近度与可验证性形成短名单的步骤。
+_Avoid_: 全目录扫描, CVE 排序
+
 **漏洞候选**:
 有公开来源和核实状态、理论上可能适用于目标设备的漏洞记录。  
 _Avoid_: 可用漏洞, 候选漏洞

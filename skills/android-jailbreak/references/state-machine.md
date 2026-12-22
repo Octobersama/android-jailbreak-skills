@@ -40,8 +40,9 @@
 | `adb` | 工作区已建立 | ADB 可用、选中并授权的设备 | `device-profile` |
 | `device-profile` | ADB 可用 | `docs/device-profile.md` 的只读事实 | `kernel-file` |
 | `kernel-file` | 已有设备与内核信息 | 匹配内核源码/二进制，或已记录无法取得的原因 | `kernel-analysis` |
-| `kernel-analysis` | 有设备与内核资料 | GKI 分类、静态/动态证据、现成实现检查结果 | `cve-research` |
-| `cve-research` | 有内核分析 | `docs/cve-candidates.md` 中至少一个有来源候选，或已记录无候选 | `route-preflight` |
+| `kernel-analysis` | 有设备与内核资料 | GKI 分类、静态/动态证据、现成实现检查结果 | `candidate-screening` |
+| `candidate-screening` | 有设备画像、内核分析和现成实现检查 | `docs/cve-candidates.md` 中的目标筛选依据、排除记录和优先候选短名单 | `cve-research` |
+| `cve-research` | 有筛选后的候选短名单 | `docs/cve-candidates.md` 中候选的深入证据，或筛选后无候选的记录 | `route-preflight` |
 | `route-preflight` | 有候选路线 | 路线模式、非破坏性预检结果和验证计划 | `research-test` |
 | `research-test` | 预检通过 | `docs/research-log.md` 与设备证据 | `verify-report` |
 | `verify-report` | 有结果或用户决定停止 | 分级结果、清理/重启验证、`docs/report.md` | `complete` |
@@ -50,9 +51,10 @@
 
 - 状态不要求线性完成；先看需要解决什么问题，再回到能解决问题的最早阶段。
 - 内核或设备信息不足：回到 `device-profile` 或 `kernel-file`。
-- 内核分析发现新补丁/配置证据：回到 `kernel-analysis`，必要时再到 `cve-research`。
-- 候选不可验证或出现新候选：回到 `cve-research`。
-- 预检失败或路线需要切换：回到 `route-preflight`、`cve-research`，必要时回到 `kernel-analysis`。
+- 内核分析发现新补丁/配置证据：回到 `kernel-analysis`，再回到 `candidate-screening` 重新筛选。
+- 目标事实变化、发现新候选或短名单耗尽：回到 `candidate-screening`。
+- 候选需要进一步公开研究或核实：进入/留在 `cve-research`，只处理筛选短名单；需要扩大候选时回到 `candidate-screening`。
+- 预检失败或路线需要切换：回到 `route-preflight`、`cve-research`；必要时回到 `candidate-screening` 或 `kernel-analysis`。
 - 测试失败、panic 或重启：记录证据，调整假设后留在 `research-test`，或按证据回到 `route-preflight`/`cve-research`/`kernel-analysis`。
 - `verify-report` 发现未稳定或证据不足：用户决定继续时回到 `research-test`，并保留之前记录。
 

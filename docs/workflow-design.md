@@ -25,7 +25,8 @@ CVE 专用技能的升级门槛为：有公开 PoC 或研究实现，至少在�
 | `device-profile` | 通过 ADB 采集只读设备与内核信息，写入 `docs/device-profile.md`。 |
 | `kernel-file` | 优先请用户提供匹配的内核源码或包含内核的二进制；无法提供时根据设备信息联网查找、确认匹配后下载；文件用于静态分析，不刷写分区。 |
 | `kernel-analysis` | 结合静态与动态证据分析内核并给出 GKI 分类 `GKI2.0`、`GKI1.0`、`non-GKI` 或 `不确定`；同时做一次现成实现检查，观察该机型/内核是否已有可用适配项目。 |
-| `cve-research` | 调用 `cve-catalog`、`poc-library` 和联网检索，综合评估候选并写入 `docs/cve-candidates.md`。 |
+| `candidate-screening` | 用设备画像和内核证据先排除目标明确不可用的候选，再按内核/设备接近度、公开 PoC 质量、移植成本和可验证性形成优先短名单。 |
+| `cve-research` | 读取筛选短名单，按需调用 `cve-catalog`、`poc-library` 和联网检索，深入核实候选并写入 `docs/cve-candidates.md`。 |
 | `route-preflight` | 选择路线并做非破坏性预检；设备专用常量只能用于追踪已适配开源项目，独立路线严禁使用。 |
 | `research-test` | 最长的不确定性循环：反复研究、预检、测试和调整；单次失败、panic 或重启是诊断信号，不是路线失败。 |
 | `verify-report` | 按可达、提权成功、稳定可用分级，清理临时文件、重启验证、写报告并更新状态。 |
