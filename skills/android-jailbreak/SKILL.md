@@ -6,7 +6,7 @@ license: HL3-CL-LAW-MEDIA-MIL-SV
 
 # Android Jailbreak
 
-用于用户自有或获授权的 Android 设备的临时 root 研究与测试。当前范围到临时 root 和证据报告；Magisk、KernelSU、APatch 的长期交接不在此首版范围。
+用于用户自有或获授权的 Android 设备的临时 root 研究与测试。本工作流只做临时 root 与证据报告，不负责 Magisk、KernelSU、APatch 等持久化 root 管理器的安装或交接。
 
 ## 开始时
 
