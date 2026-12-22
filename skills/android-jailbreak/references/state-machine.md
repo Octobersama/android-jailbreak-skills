@@ -41,7 +41,7 @@
 | `device-profile` | ADB 可用 | `docs/device-profile.md` 的只读事实 | `kernel-file` |
 | `kernel-file` | 已有设备与内核信息 | 匹配内核源码/二进制，或已记录无法取得的原因 | `kernel-analysis` |
 | `kernel-analysis` | 有设备与内核资料 | GKI 分类、静态/动态证据、现成实现检查结果 | `candidate-screening` |
-| `candidate-screening` | 有设备画像、内核分析和现成实现检查 | `docs/cve-candidates.md` 中的目标筛选依据、排除记录和优先候选短名单 | `cve-research` |
+| `candidate-screening` | 有设备画像、内核分析和现成实现检查 | `docs/cve-candidates.md` 中的目标筛选依据、排除/待补证/备选记录和优先候选短名单 | `cve-research` |
 | `cve-research` | 有筛选后的候选短名单 | `docs/cve-candidates.md` 中候选的深入证据，或筛选后无候选的记录 | `route-preflight` |
 | `route-preflight` | 有候选路线 | 路线模式、非破坏性预检结果和验证计划 | `research-test` |
 | `research-test` | 预检通过 | `docs/research-log.md` 与设备证据 | `verify-report` |

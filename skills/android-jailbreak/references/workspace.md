@@ -55,7 +55,7 @@ references/
 ## 文件和证据
 
 - `docs/device-profile.md`：设备画像和来源。
-- `docs/cve-candidates.md`：目标筛选依据、排除/暂缓记录、候选短名单及来源、适用线索、核实状态。
+- `docs/cve-candidates.md`：目标筛选依据、排除/待补证/备选记录、候选短名单及来源、适用线索、核实状态。
 - `docs/research-log.md`：研究/测试循环记录。
 - `docs/report.md`：最终结果、证据、清理和恢复记录。
 - `evidence/`：人工筛选的证据和日志摘录；原始大日志放 `artifacts/`。
