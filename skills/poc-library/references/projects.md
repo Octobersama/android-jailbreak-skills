@@ -13,17 +13,26 @@
 
 ## LSPosed/LSPrivilege
 
-- **地址**：<https://github.com/LSPosed/LSPrivilege>
-- **范围**：模块化 Android 内核提权应用；当前 README 列出 CVE-2026-43499（精确 `uname -r` profile）与 CVE-2026-145930 / DirtyWrap（实验性 clean-room backend）。
-- **成熟度**：CVE-2026-43499 有明确的 supported devices 列表；DirtyWrap 明确标注未冷机验证，KMI/`SUBLEVEL` 范围匹配只是 probe candidate。
-- **许可**：仓库代码 GPL-3.0-or-later，`kernel/` GPL-2.0-only（依据 README）；本项目只链接和总结，不复制其代码。
-- **用途**：参考 profile 生成、OTA/boot 解析、设备适配矩阵、后续 root manager 交接；不要把 profile 输出当作设备可用性证明。
+- **地址**：<https://github.com/LSPosed/LSPrivilege>；CVE-2026-98260 分支：<https://github.com/LSPosed/LSPrivilege/tree/98260>
+- **范围**：模块化 Android 内核提权应用；主仓库包含 CVE-2026-43499（精确 `uname -r` profile）与 CVE-2026-145930 / DirtyWrap Android 后端；`98260` 分支提供 CVE-2026-98260 公开实现入口。
+- **成熟度与验证**：CVE-2026-43499 有 supported devices 列表；DirtyWrap 已有设备跑通；CVE-2026-98260 有 Nothing Phone (3) 完整临时 root + KernelSU 公开验证。KMI/`SUBLEVEL` 范围匹配只是探测候选，不能当作目标设备适用性证明。
+- **许可**：main 仓库代码 GPL-3.0-or-later、`kernel/` GPL-2.0-only；`98260` 分支 LICENSE 为 Apache-2.0（依据上游 LICENSE 与 README）。本项目只链接和总结，不复制其代码。
+- **用途**：参考 profile 生成、OTA/boot 解析、设备适配矩阵、后续 root manager 交接；不要把 profile 或分支输出当作设备可用性证明。
 
 ## NebuSec/CyberMeowfia
 
 - **地址**：<https://github.com/NebuSec/CyberMeowfia>
 - **范围**：Apache-2.0 公开 PoC/exploit 集合；含 Android/Linux 的 CVE-2026-43499、Android Ndays 的 CVE-2026-64560、CVE-2026-43074，以及多个 Linux kernelCTF/发行版 LPE 研究。
-- **用途**：查找公开原始 exploit、内核漏洞研究思路和跨平台技术；Android 目标仍需重新核对设备配置和补丁。
+- **Android Nday 验证说明**：`security-research/Ndays/Android-CVE-2026-64560` 与 `Android-CVE-2026-43074` 的 README 记录在 Pixel 10 Pro（blazer，Android 17，`6.6.118-android15-8-g53e6e091166e-ab15266607-4k`）取得 root shell，64560 成功率 >50%，43074 成功率 >80%。这些结论仅限其测试构建，目标设备仍需核对配置和补丁。
+- **用途**：查找公开原始 exploit、内核漏洞研究思路和跨平台技术；不能直接把单个 Pixel build 的常量或成功率外推到其他设备。
+
+## Octobersama/Nothing3_6.6.127_Jailbreak
+
+- **地址**：<https://github.com/Octobersama/Nothing3_6.6.127_Jailbreak>
+- **范围**：Nothing Phone (3)（A024 / Metroid，Android 17，6.6.127 内核）的临时 root 与 KernelSU 研究仓库；README 记录 CVE-2026-98260 路线可用，`Enforcing` 下 `su` 得到 `uid=0`，包含可复现实验记录与设备 profile。
+- **其它 CVE 状态**：其 README 记录 CVE-2026-64560 不作为 root 路线、CVE-2026-43049/43499 在该构建已修复、CVE-2026-93189 未触发。
+- **许可**：Apache-2.0。
+- **用途**：CVE-2026-98260 的已适配项目参考与验证证据；只适用于该目标构建及其后续验证范围，设备专用常量不得带入独立路线。
 
 ## BuSung-dev/Root-My-Galaxy-Payloads
 
