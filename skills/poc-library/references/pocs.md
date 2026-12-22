@@ -17,7 +17,7 @@
 | CVE-2026-64560、CVE-2026-43049 等 | [JingMatrix/pixel-ksu-root](https://github.com/JingMatrix/pixel-ksu-root) | ZombieTick、FFWheel 及其他多 CVE 的 hunt/研究框架与设备 profile；完整清单见 projects.md | Apache-2.0（README 声明 cves tree） | 公开研究；不保证可移植 |
 | CVE-2026-64560 | [NebuSec/CyberMeowfia](https://github.com/NebuSec/CyberMeowfia/tree/main/security-research/Ndays/Android-CVE-2026-64560) | Pixel 10 Pro / Android 17 / 6.6.118 的公开 Android Nday；README 记录 root shell 验证 | Apache-2.0 | 公开完整 Android 验证；仅限测试构建 |
 | CVE-2026-43074 | [NebuSec/CyberMeowfia](https://github.com/NebuSec/CyberMeowfia/tree/main/security-research/Ndays/Android-CVE-2026-43074) | Pixel 10 Pro / Android 17 / 6.6.118 的公开 Android Nday；README 记录 root shell、成功率 >80% | Apache-2.0 | 公开完整 Android 验证；仅限测试构建 |
-| CVE-2022-20421 | [0xkol/badspin](https://github.com/0xkol/badspin) | 早期 BadSpin 研究参考 | 待核实 | 参考设备研究尝试未成功 |
+| CVE-2022-20421 | [0xkol/badspin](https://github.com/0xkol/badspin) | 公开 BadSpin 研究与利用参考 | 待核实 | Pixel 6 有 full root + SELinux bypass 记录；其他设备通常仅到内核 R/W |
 | CVE-2020-0041 | [hiratazx/CVE-2020-0041](https://github.com/hiratazx/CVE-2020-0041) | 旧版 4.14.190 公开 LPE 参考 | 待核实 | 历史候选，可能已修复 |
 
 ## 使用规则
