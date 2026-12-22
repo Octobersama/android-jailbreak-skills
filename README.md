@@ -9,6 +9,7 @@
 | 要做的事 | 从这里开始 |
 | --- | --- |
 | 设计工作流入口、知识辅助或流程引导 | [技能源码与协作约定](skills/README.md) |
+| 检查是否选对技能、走对分支、交付预期结果 | [评估约定](evals/README.md) |
 | 确认 OMP、Claude Code 和 Codex 如何发现与调用技能 | [客户端适配与验收](docs/skill-clients.md) |
 
 ## 许可
