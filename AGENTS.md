@@ -12,6 +12,10 @@
 
 项目采用单一上下文（single-context）。探索项目前，按 `docs/agents/domain.md` 的约定查阅术语表和架构决策记录。
 
+## 开发本项目的技能
+
+- 新增或拆分技能时，按[源码与协作约定](skills/README.md)区分面向用户的工作流入口和智能体按需使用的辅助技能。格式以 [Agent Skills 开放规范](https://agentskills.io/specification.md)为准。
+
 ## 第三方材料与净室复刻
 
 本项目原创内容由 OctoberSama 署名，采用 [HL3-CL-LAW-MEDIA-MIL-SV](LICENSE)。引入第三方代码、技能指令、文档或素材前，按具体文件、版本和预期分发方式核对许可，翻译和改编也在核对范围内。
