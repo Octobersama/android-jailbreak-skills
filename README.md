@@ -9,8 +9,7 @@
 | [`android-jailbreak`](skills/android-jailbreak/SKILL.md) | 主工作流：风险确认、状态机、设备画像、内核文件、GKI 分类、CVE 研究、反复测试和报告 |
 | [`cve-catalog`](skills/cve-catalog/SKILL.md) | 按需辅助技能：有来源的 CVE 种子目录 |
 | [`poc-library`](skills/poc-library/SKILL.md) | 按需辅助技能：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
-| [`cve-2026-43499`](skills/cve-2026-43499/SKILL.md) | CVE-2026-43499（GhostLock）专用技能 |
-| [`cve-2026-98260`](skills/cve-2026-98260/SKILL.md) | CVE-2026-98260（POSIX CPU timer UAF）专用技能 |
+| CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的独立技能；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
 
 ## 开发导航
 

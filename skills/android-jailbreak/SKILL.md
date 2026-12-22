@@ -46,7 +46,7 @@ license: HL3-CL-LAW-MEDIA-MIL-SV
 - 默认路线是**独立路线**。设备专用常量只能用于追踪已有已适配开源项目，不能带入独立路线；从已适配项目路线切换到独立路线后，严禁继续使用已读到或已加载的设备专用常量。
 - 在 `kernel-analysis` 做一次现成实现检查：如果目标机型/内核已有可用适配项目，告知用户并优先建议普通用户使用它；用户仍可选择独立路线。
 - `kernel-analysis` 之后先进入 `candidate-screening`：按目标设备/内核证据排除明确不可用的候选，再按公开项目接近度和可验证性形成短名单；不要遍历完整 CVE 目录。只有短名单进入 `cve-research`。
-- 在 `candidate-screening` 和 `cve-research` 按需加载 `cve-catalog`、`poc-library`；只有候选进入具体 CVE 路线时才加载 `cve-2026-43499` 或 `cve-2026-98260` 等专用技能。
+- 在 `candidate-screening` 和 `cve-research` 按需加载 `cve-catalog`、`poc-library`；进入具体 CVE 路线时才加载对应 CVE 专用技能（`skills/cve-<CVE编号>`）。
 - 不把辅助技能的全部资料一次性载入上下文；按当前阶段和候选需要加载。
 
 ## 结果和恢复
