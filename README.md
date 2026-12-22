@@ -1,15 +1,24 @@
 # Android Jailbreak Skills
 
-面向 Android 任务的 Agent Skills 开发仓库。用户从工作流入口描述目标，智能体在需要时查阅知识、选择下一步并汇报结果。用户只需了解工作流的用法。
+面向 Android 任务的 Agent Skills 开发仓库。用户从主工作流入口描述目标，智能体按需加载知识辅助和 CVE 专用技能，并在设备工作区记录状态、证据和结果。
 
-目前仓库提供开发目录和编写约定，尚无可调用的技能。
+当前已提供以下技能：
+
+| 技能 | 作用 |
+| --- | --- |
+| [`android-jailbreak`](skills/android-jailbreak/SKILL.md) | 主工作流：风险确认、状态机、设备画像、内核文件、GKI 分类、CVE 研究、反复测试和报告 |
+| [`cve-catalog`](skills/cve-catalog/SKILL.md) | 按需辅助技能：有来源的 CVE 种子目录 |
+| [`poc-library`](skills/poc-library/SKILL.md) | 按需辅助技能：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
+| [`cve-2026-43499`](skills/cve-2026-43499/SKILL.md) | CVE-2026-43499（GhostLock）专用技能 |
+| [`cve-2026-98260`](skills/cve-2026-98260/SKILL.md) | CVE-2026-98260（POSIX CPU timer UAF）专用技能 |
 
 ## 开发导航
 
 | 要做的事 | 从这里开始 |
 | --- | --- |
-| 设计工作流入口、知识辅助或流程引导 | [技能源码与协作约定](skills/README.md) |
+| 查看当前技能的协作约定与扩展方式 | [技能源码与协作约定](skills/README.md) |
 | 检查是否选对技能、走对分支、交付预期结果 | [评估约定](evals/README.md) |
+| 查看 Android 提权工作流设计 | [工作流设计](docs/workflow-design.md) |
 | 查阅开放规范、职责划分和设计依据 | [设计与评估建议](docs/skill-design.md) |
 | 确认 OMP、Claude Code 和 Codex 如何发现与调用技能 | [客户端适配与验收](docs/skill-clients.md) |
 
