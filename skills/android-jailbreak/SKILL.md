@@ -13,12 +13,12 @@ license: HL3-CL-LAW-MEDIA-MIL-SV
 1. 如果用户只是询问设计、代码审查或资料，不执行设备操作。
 2. 用户要求开始或恢复时，先读 `references/safety.md`，并按 `references/workspace.md` 检查或建立设备工作区。
 3. 状态和转移规则见 `references/state-machine.md`；始终以工作区的 `docs/status.md` 为当前状态来源。
-4. 需要用户决定、提供设备或文件、执行物理操作、允许安装软件/修改 `PATH`，或遇到无法自行查明的关键信息时，使用 `ask` 工具。不要因为一次失败或一条路线卡住就结束任务汇报。
+4. 需要用户决定、提供设备或文件、执行物理操作、允许安装软件/修改 `PATH`，或遇到无法自行查明的关键信息时，使用询问工具。不要因为一次失败或一条路线卡住就结束任务汇报。
 
 ## 不可违反的边界
 
 - 只处理用户明确确认拥有或获授权的设备。
-- 首次流程只用 `ask` 做一次风险确认；确认后可以在硬边界内执行可能触发 UAF、竞态或内核代码执行的临时操作。
+- 首次流程只用询问工具做一次风险确认；确认后可以在硬边界内执行可能触发 UAF、竞态或内核代码执行的临时操作。
 - 绝不刷写分区、解锁 Bootloader、修改持久系统或删除用户数据；即使用户显式要求也不执行。需要这些操作时停止并说明原因。
 - 仅在临时内存和 `/data/local/tmp` 等可清理位置操作，按 CVE 参考完成清理并重启验证。
 - 详情见 `references/safety.md`。不要把“可达”或一次 panic 当作提权成功。
@@ -29,7 +29,7 @@ license: HL3-CL-LAW-MEDIA-MIL-SV
 
 | 阶段 | 读取参考 | 主要动作 |
 | --- | --- | --- |
-| `consent` | `references/safety.md` | 用 `ask` 说明风险、所有权/授权、备份和救砖要求；拒绝即停止。 |
+| `consent` | `references/safety.md` | 用询问工具说明风险、所有权/授权、备份和救砖要求；拒绝即停止。 |
 | `workspace` | `references/workspace.md` | 创建或确认独立设备工作区、Git 和目录骨架。 |
 | `adb` | `references/device-profile.md` | 检查/连接 ADB；安装软件或修改 `PATH` 前先询问；多设备时让用户选目标。 |
 | `device-profile` | `references/device-profile.md` | 只读采集设备、系统、内核和 SELinux 信息。 |

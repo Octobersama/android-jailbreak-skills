@@ -20,7 +20,7 @@
 | 检查是否选对技能、走对分支、交付预期结果 | [评估约定](evals/README.md) |
 | 查看 Android 提权工作流设计 | [工作流设计](docs/workflow-design.md) |
 | 查阅开放规范、职责划分和设计依据 | [设计与评估建议](docs/skill-design.md) |
-| 确认 OMP、Claude Code 和 Codex 如何发现与调用技能 | [客户端适配与验收](docs/skill-clients.md) |
+| 查看各 Agent Skills 客户端（OMP、Claude Code、Codex 等）的发现与调用差异 | [客户端适配与验收](docs/skill-clients.md) |
 
 ## 许可
 
