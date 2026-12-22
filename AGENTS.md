@@ -15,6 +15,7 @@
 ## 开发本项目的技能
 
 - 新增或拆分技能时，按[源码与协作约定](skills/README.md)区分面向用户的工作流入口和智能体按需使用的辅助技能。格式以 [Agent Skills 开放规范](https://agentskills.io/specification.md)为准。
+- 涉及安装、发现、调用或资源路径时，按目标版本核对[客户端差异](docs/skill-clients.md)。将客户端特有的配置与可移植的任务指令分开。
 
 ## 第三方材料与净室复刻
 

@@ -21,7 +21,7 @@
 
 ## 发现和分发
 
-`skills/` 是本仓库的源码位置。开发时可把它登记为 OMP 的 `skills.customDirectories` 扫描根。
+`skills/` 是本仓库的源码位置。开发时可把它登记为 OMP 的 `skills.customDirectories` 扫描根。其他客户端的安装位置见[客户端适配与验收](../docs/skill-clients.md)。
 
 辅助技能按需由智能体使用。客户端是否在手动菜单中显示它们，取决于各自的调用策略。OMP 的 `hide` 和 `manualSkills` 会将技能从模型列表移除，需要模型自行选择的辅助技能应保持可见。
 
