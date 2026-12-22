@@ -9,3 +9,5 @@
 Copyright (C) 2026 OctoberSama
 
 本项目的原创内容采用 [Hippocratic License 3.0（`HL3-CL-LAW-MEDIA-MIL-SV`）](LICENSE)。该许可对使用主体和用途有限制，不符合 [OSI 的开源定义](https://opensource.org/osd)。使用、修改或分发前请阅读许可全文。
+
+第三方内容适用各自的许可，详见[第三方许可声明](docs/third-party-notices.md)。
