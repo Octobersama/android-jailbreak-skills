@@ -1,0 +1,11 @@
+# Android Jailbreak Skills
+
+面向 Android 任务的 Agent Skills 开发仓库。用户从工作流入口描述目标，智能体在需要时查阅知识、选择下一步并汇报结果。用户只需了解工作流的用法。
+
+目前仓库提供开发目录和编写约定，尚无可调用的技能。
+
+## 许可
+
+Copyright (C) 2026 OctoberSama
+
+本项目的原创内容采用 [Hippocratic License 3.0（`HL3-CL-LAW-MEDIA-MIL-SV`）](LICENSE)。该许可对使用主体和用途有限制，不符合 [OSI 的开源定义](https://opensource.org/osd)。使用、修改或分发前请阅读许可全文。
