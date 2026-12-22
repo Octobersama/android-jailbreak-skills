@@ -10,7 +10,7 @@ license: HL3-CL-LAW-MEDIA-MIL-SV
 
 ## 使用方式
 
-1. 读 `references/pocs.md`，根据 CVE、设备或参考研究筛选条目。
+1. 读 `references/pocs.md` 和 `references/projects.md`，根据 CVE、设备或跨 CVE 研究项目筛选条目。
 2. 条目中的“已验证”只表示该条目记录的参考范围；不能证明它适用于当前设备。
 3. 需要实际代码时，按来源链接下载到设备工作区的 `references/` 隔离目录；记录仓库、提交/版本、许可证和验证状态，并检查是否符合硬边界和静态安全要求。
 4. 仓库没有清晰许可、行为不明、包含隐藏网络/持久化或会越过硬边界时，不执行并询问用户。
@@ -18,4 +18,4 @@ license: HL3-CL-LAW-MEDIA-MIL-SV
 
 ## 输出
 
-返回候选 CVE、仓库链接、参考范围、已知前提、许可状态和下一步核实项。详细介绍见 [PoC 仓库索引](references/pocs.md)。
+返回候选 CVE、仓库链接、参考范围、已知前提、许可状态和下一步核实项。详细介绍见 [PoC 仓库索引](references/pocs.md) 和 [跨 CVE 研究项目](references/projects.md)。
