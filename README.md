@@ -17,11 +17,11 @@
 | [`android-jailbreak`](skills/android-jailbreak/SKILL.md) | 主工作流：风险确认、状态机、设备画像、内核文件、GKI 分类、CVE 研究、反复测试和报告 |
 | [`cve-catalog`](skills/cve-catalog/SKILL.md) | 按需辅助技能：有来源的 CVE 种子目录 |
 | [`poc-library`](skills/poc-library/SKILL.md) | 按需辅助技能：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
-| CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的只读辅助技能；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
+| CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的只读辅助技能；必须配合主工作流使用，不独立执行设备流程；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
 
 ## 环境要求
 
-- 运行技能：支持 Agent Skills 的 Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
+- 运行技能：需要支持 Agent Skills 的客户端或 Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
 - 通过 GitHub 安装技能：使用 [Skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
 - 设备阶段：仅在用户授权后使用 ADB/Android SDK Platform-Tools、匹配内核源码或二进制和可恢复测试设备；安装软件或修改 `PATH` 前需取得用户允许。
 - 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 在 Python 3.10 和 3.13 上运行 `python scripts/check_repo.py` 和单元测试。
@@ -57,7 +57,7 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 
 ### 使用
 
-1. 开启设备的开发者模式和 USB 调试，并使用数据线连接手机，在弹出的 USB 调试授权窗口中允许调试。
+1. 开启设备的开发者模式和 USB 调试，并使用数据线连接手机；在弹出的 USB 调试授权窗口中允许调试（仅在信任当前电脑时勾选一律允许）。
 2. 获取设备序列号：
 
    ```bash

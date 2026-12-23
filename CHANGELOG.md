@@ -1,5 +1,19 @@
 # Changelog
 
+## [v0.1.2] - 2026-12-23
+
+### Added
+
+- README 顶部加入圆形 logo、GitHub Stars / Releases / License 徽章。
+- 增加 README 免责声明、LINUX DO 社区鸣谢以及 Material Symbols / Android robot 的来源与许可声明。
+- 增加快速开始中的 Agent 安装提示词与 Skills CLI 手动安装说明，补充设备连接与调用示例。
+
+### Changed
+
+- 明确 CVE 专用技能为配合主工作流使用的只读辅助技能，按候选按需安装。
+- 澄清客户端或 Harness 的环境要求，以及 USB 调试一律允许的信任条件。
+- README 展示版本号改为可选，`VERSION` 与 `CHANGELOG.md` 保持版本权威来源。
+
 ## [v0.1.0] - 2026-12-23
 
 ### Added
