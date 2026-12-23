@@ -17,25 +17,25 @@
 | [`android-jailbreak`](skills/android-jailbreak/SKILL.md) | 主工作流：风险确认、状态机、设备画像、内核文件、GKI 分类、CVE 研究、反复测试和报告 |
 | [`cve-catalog`](skills/cve-catalog/SKILL.md) | 按需辅助技能：有来源的 CVE 种子目录 |
 | [`poc-library`](skills/poc-library/SKILL.md) | 按需辅助技能：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
-| CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的独立技能；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
+| CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的只读辅助技能；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
 
 ## 环境要求
 
-- 运行技能：支持 Skills 的Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
+- 运行技能：支持 Agent Skills 的 Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
 - 通过 GitHub 安装技能：使用 [Skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
 - 设备阶段：仅在用户授权后使用 ADB/Android SDK Platform-Tools、匹配内核源码或二进制和可恢复测试设备；安装软件或修改 `PATH` 前需取得用户允许。
 - 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 在 Python 3.10 和 3.13 上运行 `python scripts/check_repo.py` 和单元测试。
 
 ## 快速开始
 
-### 安装Skills
+### 安装 Skills
 
 #### 使用 Agent（推荐）
 
 把下面的提示词复制给自己的 Agent：
 
 ```text
-请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装此Skills；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
+请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装本仓库的 Skills；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
 ```
 
 #### 使用 Skills CLI 手动安装
@@ -57,22 +57,25 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 
 ### 使用
 
-1. 开启设备的开发者模式和 USB 调试，并使用一根数据线连接手机，在弹出的授权窗口内勾选始终允许并批准调试。
+1. 开启设备的开发者模式和 USB 调试，并使用数据线连接手机，在弹出的 USB 调试授权窗口中允许调试。
 2. 获取设备序列号：
-``` shell
-adb devices
-```
 
-预期输出：
-``` text
-<序列号>        device
-```
+   ```bash
+   adb devices
+   ```
 
-复制输出的序列号。
-3. 在Agent中调用Skills（以 oh my pi 为例）：
-``` text
-/skill:android-jailbreak 目标设备为<序列号>
-```
+   预期输出：
+
+   ```text
+   <序列号>        device
+   ```
+
+   复制输出的设备序列号。
+3. 在 Agent 中调用 Skills（以 OMP 为例）：
+
+   ```text
+   /skill:android-jailbreak 目标设备为<序列号>
+   ```
 
 ## 开发导航
 
@@ -89,9 +92,7 @@ adb devices
 ## 免责声明
 
 - 本项目仅供安全研究、技术学习及经合法授权的 Android 设备安全测试使用。使用者应确保对目标设备拥有合法的操作权限，并遵守适用的法律法规。
-
 - 本项目涉及漏洞利用、权限提升及系统运行状态修改等高风险操作，可能导致设备异常、数据丢失、系统损坏、设备永久变砖或保修失效。请在使用前充分了解相关风险，并做好数据备份及设备恢复准备。
-
 - 本项目按现状（AS IS）提供，不对其安全性、准确性、稳定性、适用性或操作结果作出任何明示或默示的保证。使用者应自行承担使用本项目所产生的风险及后果。在适用法律允许的最大范围内，项目作者、维护者及贡献者不承担因使用、误用或无法使用本项目而产生的任何责任。
 
 本免责声明不影响项目许可证所授予的权利与规定的义务。
@@ -107,7 +108,7 @@ adb devices
 - [Google Material Symbols](https://github.com/google/material-design-icons)：README logo 中使用的 `adb`、`tag` 图标及 Android robot 来源；具体许可见[第三方许可声明](docs/third-party-notices.md)。
 - [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)：OMP 技能发现与客户端行为参考。
 - [JingMatrix/pixel-ksu-root](https://github.com/JingMatrix/pixel-ksu-root)：公开 Android 内核漏洞研究资料参考。
-- [LINUX DO社区](https://linux.do)：项目推广。
+- [LINUX DO 社区](https://linux.do)：项目推广。
 
 ## 许可
 
