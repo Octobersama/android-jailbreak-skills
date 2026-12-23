@@ -28,7 +28,9 @@
 
 ## 快速开始
 
-### 使用 Agent（推荐）
+### 安装Skills
+
+#### 使用 Agent（推荐）
 
 把下面的提示词复制给自己的 Agent：
 
@@ -36,7 +38,7 @@
 请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装此Skills；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
 ```
 
-### 使用 Skills CLI 手动安装
+#### 使用 Skills CLI 手动安装
 
 本仓库可被 [Skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
 
@@ -52,6 +54,25 @@ npx skills add Octobersama/android-jailbreak-skills --skill cve-2012-0056
 ```
 
 CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不能替代主工作流的状态管理、风险确认或设备测试授权；缺少主工作流安全参考或当前会话授权时只允许只读研究。每个技能目录自带 `LICENSE` 和 `NOTICE`，`skills` CLI 复制单个技能目录时会保留它们；完整说明见[技能源码与协作约定](skills/README.md)。
+
+### 使用
+
+1. 开启设备的开发者模式和 USB 调试，并使用一根数据线连接手机，在弹出的授权窗口内勾选始终允许并批准调试。
+2. 获取设备序列号：
+``` shell
+adb devices
+```
+
+预期输出：
+``` text
+<序列号>        device
+```
+
+复制输出的序列号。
+3. 在Agent中调用Skills（以 oh my pi 为例）：
+``` text
+/skill:android-jailbreak 目标设备为<序列号>
+```
 
 ## 开发导航
 
