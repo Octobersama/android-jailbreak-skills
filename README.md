@@ -27,7 +27,7 @@
 把下面的提示词复制给自己的 Agent：
 
 ```text
-请阅读 https://github.com/Octobersama/android-jailbreak-skills 的 README.md 和 skills/ 目录，先确认当前客户端的用户级技能安装路径，再为本机当前 Agent 安装本仓库全部技能（至少包含 android-jailbreak、cve-catalog、poc-library 以及 cve-* 只读辅助技能）。按仓库 README 的安装方式完成安装并校验技能可被发现；不要修改本仓库，也不要在安装过程中连接或操作 Android 设备。
+请阅读 https://github.com/Octobersama/android-jailbreak-skills 的 README.md、skills/README.md 和 docs/skill-clients.md，先确认当前客户端的用户级技能安装路径，再为本机当前 Agent 安装 android-jailbreak、cve-catalog、poc-library 核心技能，并按需要追加 cve-* 只读辅助技能。完成安装并校验技能可被发现；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
 ```
 
 ### 使用 skills CLI 手动安装
