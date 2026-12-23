@@ -1,0 +1,19 @@
+name: Static checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate skills, links, evals and repository policy
+        run: python3 scripts/check_repo.py
+      - name: Run static checker unit tests
+        run: python3 -m unittest discover -s tests -v

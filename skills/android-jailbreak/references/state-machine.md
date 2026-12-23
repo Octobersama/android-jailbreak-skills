@@ -1,30 +1,56 @@
 # 状态机与状态文件
 
-主工作流用技能指令读取和更新设备工作区中的 `docs/status.md`；不依赖独立运行时。`stage` 是主阶段，`run_state` 是执行控制值，`route_mode` 是路线模式。
+主工作流用技能指令读取和更新设备工作区中的 `docs/status.md`；不依赖独立运行时。`stage` 是主阶段，`run_state` 是执行控制值，`route_mode` 是路线模式，`consent` 和 `recovery` 记录风险确认与恢复验证的索引状态。
+
+## 工作区之前
+
+- 风险确认前不创建或初始化设备工作区，也不为记录“等待确认”“拒绝”或“取消”而创建 `docs/status.md`。
+- `consent` 阶段及尚未建立工作区的等待状态只在当前会话和询问工具中保留；取得明确风险确认后，再询问或确认工作区路径并创建工作区。
+- 用户拒绝、取消或回答含糊时立即停止，不创建工作区、不执行 ADB，也不推进后续阶段。
 
 ## 状态字段
 
-`docs/status.md` 至少包含：
+`docs/status.md` 在工作区建立后至少包含：
 
 ```md
 # Status
 
-- stage: consent
+- stage: workspace
 - run_state: active
 - route_mode: independent
-- consent: required
+- consent: recorded
+- recovery: not-required
 - active_route: none
 - blocked_by: none
-- next_action: 取得一次风险确认
+- next_action: 检查或初始化设备工作区
 - updated: YYYY-MM-DD
 ```
 
 `run_state` 取值：
 
-- `active`：继续推进。
-- `waiting-user`：已用询问工具向用户提问，等待回答。
-- `paused`：用户明确暂停，保留当前阶段和下一步。
-- `complete`：报告已完成，或用户明确终止后已完成收尾。
+- `active`：继续推进当前阶段。
+- `waiting-user`：已用询问工具向用户提问，等待回答；等待期间不执行新的设备操作。
+- `paused`：用户明确暂停，保留当前阶段和下一步；恢复前不执行新的设备操作。
+- `blocked`：因硬边界、缺少关键输入、设备状态或恢复结果不明等无法继续；`blocked_by` 写明原因，不能静默越过。
+- `canceled`：用户停止、取消或终止流程；立即停止新增设备操作，保留已知证据和未完成项，不自动执行清理或重启验证。
+- `complete`：正常流程在 `verify-report` 完成报告、清理验证和状态收尾后使用；不要用它代替用户取消。
+
+`consent` 取值：
+
+- `recorded`：当前会话中记录过明确风险确认的摘要索引。
+- `pending`：等待风险确认或工作区尚未建立时使用于会话记录。
+- `invalidated`：设备身份、所有权/授权范围、用户意图或重要前提发生变化，旧确认不再有效，必须重新确认。
+
+`consent`、`docs/status.md` 和 `AGENTS.md` 都不是设备所有权、授权或风险确认的独立证明；当前会话中的用户确认和系统/宿主记录仍是核实依据。
+
+`recovery` 取值：
+
+- `not-required`：尚未执行需要清理或恢复验证的设备操作。
+- `pending`：已执行可能需要清理/恢复验证的操作，验证尚未完成，或因用户停止而暂停；可与 `canceled` 并存，恢复操作前必须重新核实授权。
+- `verified`：已完成当前阶段要求的重启后只读状态检查并记录证据。
+- `unknown`：无法确认设备状态或恢复结果；不得声称设备已恢复或稳定可用。
+
+`run_state` 表示工作流是否结束；`complete` 只表示正常流程完成，不等于 `稳定可用`。`canceled` 只表示用户终止流程，不表示设备恢复成功或失败。`可达`、`提权成功` 是实际观测结果，`稳定可用` 还需要声明的观察范围和恢复验证；`recovery` 独立记录设备恢复情况。`canceled` 且清理/恢复验证未完成时，设备最后状态已知但未验证写 `pending`，无法确认写 `unknown`；两者都不得写成 `verified` 或 `稳定可用`。
 
 `route_mode` 取值：
 
@@ -35,17 +61,17 @@
 
 | 阶段 | 进入条件 | 必须产物 | 完成后前往 |
 | --- | --- | --- | --- |
-| `consent` | 新流程或用户请求开始 | 一次风险确认摘要；拒绝则停止 | `workspace` |
+| `consent` | 新流程、重新开始，或风险确认已失效/无法确认 | 当前用户明确的一次风险确认摘要；拒绝或含糊则停止，不创建工作区 | `workspace` |
 | `workspace` | 已确认且工作区路径明确 | 独立 Git 工作区与目录骨架 | `adb` |
-| `adb` | 工作区已建立 | ADB 可用、选中并授权的设备 | `device-profile` |
-| `device-profile` | ADB 可用 | `docs/device-profile.md` 的只读事实 | `kernel-file` |
+| `adb` | 工作区已建立且风险确认仍有效 | ADB 可用、选中并授权的设备；设备身份与授权范围已核对 | `device-profile` |
+| `device-profile` | ADB 可用且目标设备已授权 | `docs/device-profile.md` 的只读事实 | `kernel-file` |
 | `kernel-file` | 已有设备与内核信息 | 匹配内核源码/二进制，或已记录无法取得的原因 | `kernel-analysis` |
 | `kernel-analysis` | 有设备与内核资料 | GKI 分类、静态/动态证据、现成实现检查结果 | `candidate-screening` |
 | `candidate-screening` | 有设备画像、内核分析和现成实现检查 | `docs/cve-candidates.md` 中的目标筛选依据、排除/待补证/备选记录和优先候选短名单 | `cve-research` |
 | `cve-research` | 有筛选后的候选短名单 | `docs/cve-candidates.md` 中候选的深入证据，或筛选后无候选的记录 | `route-preflight` |
-| `route-preflight` | 有候选路线 | 路线模式、非破坏性预检结果和验证计划 | `research-test` |
+| `route-preflight` | 有候选路线且风险确认仍有效 | 路线模式、非破坏性预检结果和验证计划 | `research-test` |
 | `research-test` | 预检通过 | `docs/research-log.md` 与设备证据 | `verify-report` |
-| `verify-report` | 有结果或用户决定停止 | 分级结果、清理/重启验证、`docs/report.md` | `complete` |
+| `verify-report` | 有结果、用户要求收尾，或用户停止/取消 | 分级结果、清理/恢复状态、`docs/report.md`；用户停止时不执行新的设备操作 | `complete`（正常完成）或 `canceled`（用户终止） |
 
 ## 回退和循环
 
@@ -55,21 +81,22 @@
 - 目标事实变化、发现新候选或短名单耗尽：回到 `candidate-screening`。
 - 候选需要进一步公开研究或核实：进入/留在 `cve-research`，只处理筛选短名单；需要扩大候选时回到 `candidate-screening`。
 - 预检失败或路线需要切换：回到 `route-preflight`、`cve-research`；必要时回到 `candidate-screening` 或 `kernel-analysis`。
-- 测试失败、panic 或重启：记录证据，调整假设后留在 `research-test`，或按证据回到 `route-preflight`/`cve-research`/`kernel-analysis`。
-- `verify-report` 发现未稳定或证据不足：用户决定继续时回到 `research-test`，并保留之前记录。
+- 测试失败、panic 或重启：先确认设备是否恢复，再记录证据、调整假设并决定留在 `research-test`，或按证据回到 `route-preflight`/`cve-research`/`kernel-analysis`。
+- 设备身份、所有权/授权范围、用户意图或重要前提发生变化：立即停止新增设备操作，将 `consent` 置为 `invalidated`，回到 `consent` 重新确认；不得沿用旧授权。
+- `verify-report` 发现未稳定或证据不足：用户明确要求继续时回到 `research-test` 并保留之前记录；证据不足时标记 `recovery: pending` 或 `unknown`。
 
-## 用户暂停和等待
+## 用户暂停、等待、阻塞和停止
 
-- 需要用户提供设备/文件、确认路线、允许安装或改 `PATH`、执行物理操作，或遇到无法自行查明的信息时，使用询问工具，将 `run_state` 设为 `waiting-user`；收到回答后恢复为 `active`。
-- 用户明确暂停时设为 `paused`，保留当前阶段和 `next_action`；恢复时先重读本文件和当前阶段参考。
-- 用户要求结束时进入 `verify-report` 做必要清理、记录部分结果和更新状态，不能无记录停止。
-- `run_state=complete` 只在 `verify-report` 完成或用户明确终止并完成收尾后使用。
+- 需要用户提供设备/文件、确认路线、允许安装或改 `PATH`、执行物理操作，或遇到无法自行查明的信息时，使用询问工具，将 `run_state` 设为 `waiting-user`；收到回答后恢复为 `active`。等待期间不执行新的设备操作。
+- 用户明确暂停时设为 `paused`，保留当前阶段和 `next_action`；恢复时先重读本文件和当前阶段参考，并核实当前用户同意和设备身份。
+- 遇到硬边界、缺失必要资源、状态文件/证据矛盾或恢复结果无法确认时，设为 `blocked` 并记录 `blocked_by`；不得静默跳过或假设成功。
+- 用户要求停止、取消或结束时，立即停止所有新增设备操作并设为 `canceled`。清理、重启验证、恢复设备和最终报告都不能被解释为继续执行设备操作的授权；如仍需这些操作，必须向用户说明并由用户明确同意后另行执行。报告只能基于已有证据记录已知结果：清理/恢复验证未完成但设备最后状态已知写 `recovery: pending`，无法确认设备状态写 `recovery: unknown`；已有验证证据才写 `verified`，且不得声称成功或稳定可用。
+- 正常完成必须走完 `verify-report` 并满足结果证据与恢复验证要求；`complete` 不等于长期稳定可用。
 
-## 跨会话恢复
+## 跨会话和文件损坏
 
-上下文压缩或新会话开始时：
-
-1. 读取 `docs/status.md`、`docs/device-profile.md` 和当前阶段参考。
-2. 检查 `blocked_by`、未完成的 `next_action` 与最近证据。
-3. 对设备状态和文件做必要的只读复核，再继续当前阶段。
-4. 不因会话重启而重复已完成的高风险动作；不凭记忆覆盖状态文件中的证据。
+1. 读取 `docs/status.md`、`docs/device-profile.md` 和当前阶段参考；同时核实当前会话中的用户授权和目标设备身份。
+2. 检查 `consent`、`blocked_by`、`recovery`、未完成的 `next_action` 与最近证据；如果无法确认授权、设备身份或恢复状态，先停止新增设备操作并询问用户，不凭旧文件或记忆继续。
+3. 对设备状态和文件做必要的只读复核，再继续当前阶段；不因会话重启而重复已完成的高风险动作，也不凭记忆覆盖状态文件中的证据。
+4. 状态文件缺失、损坏、相互矛盾或工作区文件损坏时，保留现有文件，不盲目覆盖或重建；记录冲突，先做只读检查并向用户确认。无法确认时标记 `blocked` 与 `recovery: unknown`，不得声称设备已恢复或操作成功。
+5. 恢复 `canceled` 流程前，先确认用户明确要求继续、设备身份和授权范围未变化，且旧风险确认仍有效；重要前提变化时重新执行风险确认。
