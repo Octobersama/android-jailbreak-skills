@@ -29,6 +29,11 @@ EVALUATE_DESCRIPTION_SUFFIX = (
     "workflow requests a check; this is not an actionable kernel root route. "
     "Verify public evidence against the current target and return findings to the main workflow."
 )
+ACTIONABLE_DESCRIPTION_SUFFIX = (
+    "Use only when the android-jailbreak workflow has shortlisted this CVE for a target "
+    "Android kernel and requests the read-only mechanism, evidence and adapted-project "
+    "check; do not use it as a standalone device workflow."
+)
 DESCRIPTION_OVERRIDES = {
     "cve-2026-28594": (
         "评估和排除 CVE-2026-28594（SealSlip：ashmem seal 验证与 MemoryIntArray 映射长度一致性）"
@@ -171,9 +176,21 @@ def mode_from(process_text: str) -> str:
 def description_for(name: str, description: str, mode: str) -> str:
     if name in DESCRIPTION_OVERRIDES:
         return DESCRIPTION_OVERRIDES[name]
-    if mode == MODE_EVALUATE and GENERIC_DESCRIPTION_SUFFIX in description:
-        return description.replace(GENERIC_DESCRIPTION_SUFFIX, EVALUATE_DESCRIPTION_SUFFIX)
-    return description
+    if mode == MODE_EVALUATE:
+        if description.startswith("评估和排除"):
+            return description
+        if GENERIC_DESCRIPTION_SUFFIX in description:
+            return description.replace(GENERIC_DESCRIPTION_SUFFIX, EVALUATE_DESCRIPTION_SUFFIX)
+        return description
+    if description.startswith("为 android-jailbreak 主工作流提供"):
+        return description
+    subject_match = re.search(r"CVE-\d{4}-\d+（[^）]*）", description)
+    subject = subject_match.group(0) if subject_match else name.upper()
+    return (
+        f"为 android-jailbreak 主工作流提供 {subject} 的只读评估知识：公开机制、证据限制、"
+        f"适用条件和适配项目线索；仅在主工作流将本 CVE 纳入候选短名单并请求核查时加载，"
+        f"不独立执行设备测试或验收。{ACTIONABLE_DESCRIPTION_SUFFIX}"
+    )
 
 
 def render_skill(name: str, title: str, description: str, mode: str) -> str:
@@ -345,11 +362,37 @@ def notice_for(name: str) -> str:
     return NOTICE_TEMPLATE.format(name=name, license_id=LICENSE_ID)
 
 
-def expected_files(root: Path) -> dict[Path, str | bytes]:
+def relative_label(root: Path, path: Path) -> str:
+    try:
+        return path.relative_to(root).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
+def read_source_bytes(root: Path, path: Path, errors: list[str]) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except OSError as exc:
+        errors.append(f"{relative_label(root, path)}: cannot read source file: {exc}")
+        return None
+
+
+def read_source_text(root: Path, path: Path, errors: list[str]) -> str | None:
+    try:
+        return path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"{relative_label(root, path)}: cannot read source file: {exc}")
+        return None
+
+
+def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
+    errors: list[str] = []
     root_license = root / "LICENSE"
     if not root_license.is_file():
-        return {}
-    license_bytes = root_license.read_bytes()
+        return {}, errors
+    license_bytes = read_source_bytes(root, root_license, errors)
+    if license_bytes is None:
+        return {}, errors
     expected: dict[Path, str | bytes] = {}
     skills_dir = root / "skills"
     if skills_dir.is_dir():
@@ -360,50 +403,79 @@ def expected_files(root: Path) -> dict[Path, str | bytes]:
         skill_file = skill / "SKILL.md"
         process_file = skill / "references" / "process.md"
         adapted_file = skill / "references" / "adapted-projects.md"
-        if not (skill_file.is_file() and process_file.is_file() and adapted_file.is_file()):
+        missing = [
+            path
+            for path in (skill_file, process_file, adapted_file)
+            if not path.is_file()
+        ]
+        if missing:
+            for path in missing:
+                errors.append(f"{relative_label(root, path)}: required CVE source file missing")
             continue
-        skill_text = skill_file.read_text(encoding="utf-8")
-        process_text = process_file.read_text(encoding="utf-8")
-        frontmatter = read_frontmatter(skill_text)
-        description = scalar_value(frontmatter.get("description", ""))
+        skill_text = read_source_text(root, skill_file, errors)
+        process_text = read_source_text(root, process_file, errors)
+        adapted_text = read_source_text(root, adapted_file, errors)
+        if skill_text is None or process_text is None or adapted_text is None:
+            continue
+        try:
+            frontmatter = read_frontmatter(skill_text)
+            description = scalar_value(frontmatter.get("description", ""))
+        except (ValueError, json.JSONDecodeError) as exc:
+            errors.append(f"{relative_label(root, skill_file)}: invalid skill metadata: {exc}")
+            continue
         title = title_from(skill_text, skill.name)
         mode = mode_from(process_text)
         expected[skill_file] = render_skill(
             skill.name, title, description_for(skill.name, description, mode), mode
         )
         expected[process_file] = render_process(skill.name, process_text, mode)
-        expected[adapted_file] = render_adapted(adapted_file.read_text(encoding="utf-8"))
-    return expected
+        expected[adapted_file] = render_adapted(adapted_text)
+    return expected, errors
 
 
 def check(root: Path) -> list[str]:
-    errors: list[str] = []
-    expected = expected_files(root)
-    if not expected:
+    expected, errors = expected_files(root)
+    if not expected and not errors:
         return ["LICENSE or skills directory missing; cannot verify CVE templates"]
     for path, content in sorted(expected.items(), key=lambda item: str(item[0])):
         try:
-            actual = path.read_bytes() if isinstance(content, bytes) else path.read_text(encoding="utf-8")
-        except OSError as exc:
-            errors.append(f"{path.relative_to(root).as_posix()}: cannot read generated file: {exc}")
+            actual = (
+                path.read_bytes()
+                if isinstance(content, bytes)
+                else path.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeDecodeError) as exc:
+            errors.append(
+                f"{relative_label(root, path)}: cannot read generated file: {exc}"
+            )
             continue
         if actual != content:
-            errors.append(f"{path.relative_to(root).as_posix()}: generated content is out of date")
+            errors.append(
+                f"{relative_label(root, path)}: generated content is out of date"
+            )
     return errors
 
 
 def write(root: Path) -> int:
-    expected = expected_files(root)
+    expected, errors = expected_files(root)
+    if errors:
+        for item in errors:
+            print(f"- {item}", file=sys.stderr)
+        return 1
     if not expected:
         print("LICENSE or skills directory missing; cannot render CVE templates", file=sys.stderr)
         return 1
     changed = 0
     for path, content in sorted(expected.items(), key=lambda item: str(item[0])):
-        if isinstance(content, bytes):
-            path.write_bytes(content)
-        else:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(content, encoding="utf-8", newline="\n")
+        try:
+            if isinstance(content, bytes):
+                path.write_bytes(content)
+            else:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content, encoding="utf-8", newline="\n")
+        except OSError as exc:
+            print(f"{relative_label(root, path)}: cannot write generated file: {exc}", file=sys.stderr)
+            return 1
         changed += 1
     print(f"Rendered {changed} skill files under {root}")
     return 0

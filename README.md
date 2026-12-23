@@ -37,8 +37,7 @@
 本仓库可被 [skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
 
 ```bash
-npx skills add Octobersama/android-jailbreak-skills \
-  --skill android-jailbreak --skill cve-catalog --skill poc-library
+npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak --skill cve-catalog --skill poc-library
 ```
 
 查看可用技能或按候选追加 CVE 只读辅助技能：

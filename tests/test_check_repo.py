@@ -376,6 +376,24 @@ class CheckRepoTest(unittest.TestCase):
             "\n".join(check_repo.render_cve_skills.check(self.root)),
         )
 
+    def test_cve_template_check_reports_unreadable_source(self) -> None:
+        self.write("LICENSE", "LICENSE\n")
+        self.write(
+            "skills/cve-2020-0001/SKILL.md",
+            self.skill_text("cve-2020-0001", body="# CVE-2020-0001：demo\n\n正文。\n"),
+        )
+        self.write("skills/cve-2020-0001/references/process.md", b"\xff\xfe")
+        self.write(
+            "skills/cve-2020-0001/references/adapted-projects.md",
+            "# CVE-2020-0001 已适配与公开项目资料\n",
+        )
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertIn(
+            "skills/cve-2020-0001/references/process.md: cannot read source file",
+            "\n".join(errors),
+        )
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+
     def test_run_passes_on_complete_minimal_fixture(self) -> None:
         self.make_full_repo()
         checker = self.checker()

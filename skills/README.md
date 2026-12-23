@@ -36,8 +36,7 @@ CVE 专用技能（`skills/cve-*`）按知识辅助处理：`android-jailbreak` 
 npx skills add Octobersama/android-jailbreak-skills --list
 
 # 安装主工作流与两个核心辅助技能
-npx skills add Octobersama/android-jailbreak-skills \
-  --skill android-jailbreak --skill cve-catalog --skill poc-library
+npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak --skill cve-catalog --skill poc-library
 
 # 按候选追加 CVE 专用只读辅助技能
 npx skills add Octobersama/android-jailbreak-skills --skill cve-2012-0056
