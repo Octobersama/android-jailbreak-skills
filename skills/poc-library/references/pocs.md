@@ -86,7 +86,7 @@
 | CVE-2024-44987 | [fullwaywang/QlRules](https://github.com/fullwaywang/QlRules) | CVE-2024-44987 CodeQL 检测规则 | 未确认 | 规则/检测仓库，不是 exploit PoC |
 | CVE-2026-53366 | [suominen/ipv6_frag_escape](https://github.com/suominen/ipv6_frag_escape) | IPV6_FRAG_ESCAPE（含 CVE-2026-53366）补丁状态跟踪站点 | CC BY 4.0（已读 LICENSE） | 仅跟踪页面与构建基础设施，不含 PoC 代码 |
 
-## 暂无公开 PoC 仓库的一级/二级 CVE
+## 暂无公开 PoC 仓库的二级 CVE
 
 以下条目在当前公开资料中未找到可核实的独立 PoC 仓库，仅能找到论文、Android 公告、上游补丁或 CVE 记录；不伪造仓库链接。后续出现公开实现时再补入上表。
 
