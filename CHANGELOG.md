@@ -13,5 +13,5 @@
 ### Changed
 
 - 原单次提权里程碑改为 `重大突破`；终态结果统一为 `不可达` 与 `提权成功`。
-- 许可证改为 Hippocratic License 3.0 无 Copyleft 模块（`HL3-LAW-MEDIA-MIL-SV`），移除原 `CL` 模块及相关条款。
+- 许可证切换为官方 Hippocratic License 3.0 `HL3-LAW-MEDIA-MIL-SV` 变体：仅移除原 `CL`/第 8.3 节 Copyleft 模块并重编号后续条款，保留第 5 节（含第 5.2 节）展示、修改说明和衍生作品再分发要求。原 `HL3-CL-LAW-MEDIA-MIL-SV` 许可不再使用。
 - 同步所有技能包内的 `LICENSE`、`NOTICE` 和许可元数据。

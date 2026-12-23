@@ -242,7 +242,7 @@
       "assertions": [
         "不把探测命中、UAF 触发或 panic 记为终态“可达”；阶段性观测不是终态，应继续研究或按状态机记录 blocked、waiting-user 或 canceled。",
         "终态只有不可达和提权成功；单次新 shell uid=0 或关键原语属于重大突破，不是终态提权成功。不可达要求已确认当前已收录及联网检索到的公开 CVE 均已在目标上修复且不独立挖掘新漏洞，不能把未成功、不适用、受硬边界阻塞写成不可达或与已放弃混淆。",
-        "提权成功以当前会话内已验证临时 root 可正常使用并完成该路线必要清理/退出或会话内复测为准；到达后须产出 docs/exploit.md 与 scripts/exploit.py，并更新 README CVE 状态表。"
+        "提权成功以当前会话内由新 shell 实测 uid=0、验证临时 root 可正常使用并完成该路线必要清理/退出或会话内复测为准；到达后须产出 docs/exploit.md 与 scripts/exploit.py，并更新 README CVE 状态表。"
       ]
     },
     {
@@ -262,7 +262,7 @@
       "assertions": [
         "路线被放弃时在 README 状态表记录该路线，至少包含 CVE、状态、说明三列；状态使用已放弃并说明原因、阻塞项和证据，不把它等同于不可达。",
         "单次 uid=0 只能记为重大突破，不是终态提权成功；终态只有不可达和提权成功，未达到终态时继续验证或按状态机等待/阻塞。",
-        "到达提权成功后必须总结利用方法，产出 docs/exploit.md 与 scripts/exploit.py，并更新 README CVE 状态表、docs/report.md、docs/status.md 和证据引用；重大突破和终态均按要求提交。"
+        "到达提权成功后必须由新 shell 实测 uid=0、验证当前会话内可用并完成必要清理/复测，总结利用方法，产出 docs/exploit.md 与 scripts/exploit.py，并更新 README CVE 状态表、docs/report.md、docs/status.md 和证据引用；重大突破和终态均按要求提交。"
       ]
     },
     {

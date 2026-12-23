@@ -102,8 +102,9 @@ app.png
   | static applicability | done / pending | 内核源码/二进制、补丁/配置核查记录 | 未确认修复状态或路径时不宣称可利用 |
   | reachability | done / pending | 只读探测/触发证据引用 | 需要最小预检或补充目标信息 |
   | primitive / reclaim | done / pending | 原语观测、受限读回或回收证据 | 未证明前标为未知，不当作完整提权 |
-  | temporary-root proof | done / pending | 声明范围内新 shell `uid=0` 实测证据 | 缺范围、清理或 SELinux 记录时保持 pending |
+  | 重大突破 / uid=0 | done / pending | 单次新 shell `uid=0`、关键原语或任意读写的实测证据 | 单次 `uid=0` 只记重大突破，不作为终态 |
   | cleanup / recovery | done / pending | 清理记录、只读状态检查；若发生重启则含重启后检查 | 恢复不明写 `unknown`，不声称设备已恢复 |
+  | terminal 提权成功 | done / pending | 当前会话内新 shell `uid=0`、可用性验证、必要清理/退出或会话内复测、`docs/exploit.md` 与 `scripts/exploit.py` | 任一项缺失保持 pending；同步 README CVE 状态表 |
 
   示例只表达阶段门 schema，不代表目标设备已有结论；不要将某个参考仓库的特定状态或设备专用常量写成通用事实。
 - `docs/route-summary.md`（可选）：当前最佳链路的简明结论、已验证事实、来源明确的适用偏移/常量（已适配项目路线注明项目来源；独立路线注明从目标源码/二进制自行推导及实测依据）、已证伪死路和下一步；`docs/report.md` 仍是最终交付报告。
