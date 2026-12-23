@@ -75,6 +75,7 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 - [vercel-labs/skills](https://github.com/vercel-labs/skills)：通过 GitHub 发现和安装技能的 CLI。
 - [mattpocock/skills](https://github.com/mattpocock/skills)：工程技能配置模板与技能组织参考。
 - [EthicalSource/hippocratic-license-3](https://github.com/EthicalSource/hippocratic-license-3)：Hippocratic License 3.0 文本与模块化许可证参考。
+- [Google Material Symbols](https://github.com/google/material-design-icons)：README logo 中使用的 `adb`、`tag` 图标及 Android robot 来源；具体许可见[第三方许可声明](docs/third-party-notices.md)。
 - [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)：OMP 技能发现与客户端行为参考。
 - [JingMatrix/pixel-ksu-root](https://github.com/JingMatrix/pixel-ksu-root)：公开 Android 内核漏洞研究资料参考。
 
