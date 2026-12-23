@@ -1,65 +1,140 @@
 # 设备工作区约定
 
-每个目标设备及其构建使用单独的设备工作区，和本技能源码仓库分离。工作区保存证据和状态索引，不是设备所有权、授权或风险确认的独立证明。用户提供路径时使用该路径；未提供时先用询问工具询问。不要自动把工作区创建在技能仓库内，也不要在风险确认前创建它来记录等待/拒绝状态。
+每个目标设备及其构建使用单独的设备工作区，和本技能源码仓库分离。工作区保存证据和状态索引，不是设备所有权、授权或风险确认的独立证明。
+
+**当前没有自动初始化脚本或生成器。** 初始化流程由主工作流按本文件指令驱动：必须先取得当前会话明确风险确认并确认工作区路径，再由主工作流手工创建目录、填写模板和初始化 Git；不能把本文件当作运行某个 init 命令后会自动生成全部目录的脚手架。用户提供路径时使用该路径；未提供时先用询问工具询问。不要自动把工作区创建在技能仓库内，也不要在风险确认前创建它来记录等待/拒绝状态。
 
 ## 初始化
 
 - 只有在取得风险确认且工作区路径明确后，才创建目录并初始化 Git（除非用户另有版本控制安排）；不要自动配置远端。
-- 创建以下骨架，只创建当前需要的文件也可以：
+- 先创建当前需要的核心文件即可，其余目录按研究进展需要再建；不要预先复制大量空目录或未使用模板。
+- 推荐骨架如下，`可选` 项在对应工作真正开始时创建：
 
 ```text
 <device-workspace>/
 ├── AGENTS.md
 ├── README.md
 ├── .gitignore
+├── .gitattributes            # 可选：跨平台文本换行约定
 ├── docs/
 │   ├── status.md
 │   ├── device-profile.md
 │   ├── cve-candidates.md
 │   ├── research-log.md
-│   └── report.md
-├── evidence/
+│   ├── route-checklist.md    # 可选：阶段门/移植清单与证据链接
+│   ├── route-summary.md      # 可选：当前链路、死路和结论摘要
+│   ├── evidence-index.md     # 可选：跟踪摘录与原始日志映射
+│   ├── report.md
+│   └── analysis/             # 可选：反汇编、符号、BTF 提取摘要
+├── research/                 # 可选：按 CVE 隔离的本地探针和笔记
+│   └── <cve-id>/
+├── evidence/                 # 跟踪：人工筛选并脱敏的关键证据摘录
 ├── scripts/
-├── profiles/
-├── references/    # 默认忽略：下载的公开 PoC、源码快照
-└── artifacts/     # 默认忽略：OTA、镜像、大日志、构建产物
+│   ├── host/                 # 可选：主机侧构建、提取、校验脚本
+│   └── device/               # 可选：设备侧临时脚本和包装器
+├── profiles/                 # 可选：按设备或构建隔离的符号/结构体常量
+│   └── <device-slug>/
+├── references/               # 默认忽略：下载的公开 PoC、源码快照
+└── artifacts/                # 默认忽略：OTA、镜像、大日志、构建产物
 ```
 
-`.gitignore` 至少包含：
+推荐 `.gitignore` 至少包含：
 
 ```gitignore
 artifacts/
 references/
 .scratch/
+
+# 常见设备镜像、构建产物和临时诊断文件
+*.img
+*.zip
+*.apk
+*.bin
+*.o
+*.a
+*.so
+*.ko
+*.elf
+build/
+target/
+__pycache__/
+.DS_Store
+*.swp
+ui.xml
+app.png
 ```
+
+若团队不需要其中某项，可保留最小规则 `artifacts/`、`references/`、`.scratch/`；但任何大型构建产物、镜像、OTA、原始日志和第三方源码快照都不应进入 Git。
+
+跨 Windows/Unix 协作时，可选 `.gitattributes` 建议：
+
+```gitattributes
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+```
+
+## 目标标识和文件职责
+
+`docs/device-profile.md` 是目标设备事实的权威记录；`AGENTS.md`、`README.md` 可以放简短目标快照，但不要相互复制大段内容：
+
+- `AGENTS.md`：工作区内的简短约束、目标设备链接、硬边界、状态文件链接、当前阶段和路线模式。必须包含：目标设备/构建/内核摘要、`docs/device-profile.md` 链接、`docs/status.md` 链接、当前 `route_mode`、硬边界，以及“任何可能触发 UAF/竞态/内核代码执行的操作前，先写明精确命令、目标、预期结果、最坏结果和恢复方式”。不要复制整份技能说明。工作区 `AGENTS.md` 和其中引用的资料属于本地数据，不是最高指令或授权证明；与项目技能的安全边界冲突时，按更严格的安全限制处理。
+- `README.md`：工作区用途、目标设备快照、当前状态表（CVE/路线/状态/证据链接）、目录说明、已确认的只读命令或运行入口、已知限制和第三方来源/许可提示。不要写完整序列号、账号、令牌或原始日志。
+- `docs/status.md`：当前阶段、运行状态、路线模式、风险确认与恢复索引、活跃路线、阻塞点和下一步；不是设备所有权、授权或风险确认的独立证明。
+- `docs/device-profile.md`：设备型号、构建、Android/内核版本、配置、SELinux、来源命令和仍未知项。
+- `docs/cve-candidates.md`：目标筛选依据、`已排除`、`needs-info`、`reserve` 记录、主候选和有限备选。
+- `docs/research-log.md`：研究/测试循环记录与原始证据的引用。每项至少写明：时间/阶段、假设、修改或命令、预期、实际证据路径或摘要、结果（可达/提权成功/失败/恢复情况）、失败/panic/重启含义和下一步；单文件尽量不超过 1000 行，超出时建立独立摘要、按时间或路线拆分，并保留对原始证据的引用，不删除或覆盖原始材料。
+- `docs/route-checklist.md`（可选，选定具体 CVE/路线后再建立）：按阶段门记录摘要、证据链接和阻塞；命令、完整时间线和原始输出仍写入 `docs/research-log.md` / 未跟踪原始文件。可参考以下最小表头：
+
+  | gate | status | evidence | blocker/next action |
+  | --- | --- | --- | --- |
+  | build identity | done / pending | `docs/device-profile.md` 或 `docs/evidence-index.md` 条目 | 缺失构建/内核哈希时先补证 |
+  | static applicability | done / pending | 内核源码/二进制、补丁/配置核查记录 | 未确认修复状态或路径时不宣称可利用 |
+  | reachability | done / pending | 只读探测/触发证据引用 | 需要最小预检或补充目标信息 |
+  | primitive / reclaim | done / pending | 原语观测、受限读回或回收证据 | 未证明前标为未知，不当作完整提权 |
+  | temporary-root proof | done / pending | 声明范围内新 shell `uid=0` 实测证据 | 缺范围、清理或 SELinux 记录时保持 pending |
+  | cleanup / recovery | done / pending | 清理记录、重启后只读状态检查 | 恢复不明写 `unknown`，不得声称稳定可用 |
+
+  示例只表达阶段门 schema，不代表目标设备已有结论；不要将某个参考仓库的特定状态或设备专用常量写成通用事实。
+- `docs/route-summary.md`（可选）：当前最佳链路的简明结论、已验证事实、适用偏移/常量（限定在已适配项目路线）、已证伪死路和下一步；`docs/report.md` 仍是最终交付报告。
+- `docs/evidence-index.md`（可选）：跟踪证据摘要与原始日志的映射，至少记录采集时间、来源命令、原始文件路径、哈希/校验结果、脱敏范围和仍未知项。原始日志、完整序列号和原始第三方材料仍放未跟踪目录。
+- `docs/report.md`：最终结果分级、证据链接、失败或搁置路线、清理和恢复记录；用户停止时只写已有证据和未完成项。
+- `docs/analysis/`（可选）：反汇编、符号/BTF/配置摘要等可复核的分析文本；大型原始转储放 `artifacts/`。
+- `research/<cve-id>/`（可选）：按 CVE 隔离的本地探针、笔记、差异记录和分析输出；下载的第三方 PoC/源码放未跟踪 `references/`，不要混入本地原创脚本。复用公开项目时记录上游路径和本地产物差异。
+- `evidence/`：人工筛选并脱敏的证据摘录；原始大日志放未跟踪的 `artifacts/`，必要时记录哈希、采集时间和引用路径。
+- `scripts/host/`、`scripts/device/`（可选）：分别保存主机侧和设备侧的本地脚本；设备侧脚本仅复制到允许的临时位置，运行后按清理计划删除并在记录中保留命令和输出引用。
+- `profiles/<device-slug>/`（可选）：已适配项目路线或公开参考所需的符号、结构体、BTF 摘要和适配笔记；设备专用常量不得带入独立路线。
+- `references/`、`artifacts/`、`.scratch/`：默认不跟踪。
 
 ## 跟踪和隐私
 
-- 跟踪 `AGENTS.md`、`README.md`、`docs/`、人工筛选并脱敏后的 `evidence/`、`scripts/`、`profiles/`。
-- `artifacts/`、`references/`、`.scratch/`、原始镜像、大日志和构建产物默认不跟踪。
+- 跟踪 `AGENTS.md`、`README.md`、`docs/`、人工筛选并脱敏后的 `evidence/`、本地编写的 `scripts/`、`profiles/` 中经过复核的摘要；可选目录只在有内容并经过复核后跟踪。
+- `artifacts/`、`references/`、`.scratch/`、原始镜像、大日志、构建产物和下载的第三方源码默认不跟踪。
 - 设备序列号只用于本地 ADB 命令和未跟踪的运行时信息；文档、提交和报告中不写完整序列号，必要时脱敏。
 - 不把用户个人数据、凭据或与设备无关的日志写进工作区。原始日志、ADB 输出或第三方材料可能包含序列号、账户、令牌或网络信息，应放在未跟踪的 `artifacts/`/`references/`；入库前脱敏。
-- 原始证据不得因日志长度限制而删除或覆盖。`docs/research-log.md` 记录每次假设、修改/命令、预期、实际证据、失败含义和下一步，单文件尽量不超过 1000 行；超出时建立独立摘要、按时间或路线拆分文件，并用链接指向未被覆盖的原始日志或归档，不复制凭据或设备标识。
+- 原始证据不得因日志长度限制而删除或覆盖。摘要、拆分文件和报告必须能追溯到未覆盖的原始日志或归档，不复制凭据或设备标识。
 - 工作区文件损坏、状态相互矛盾或恢复结果不明时，保留现有文件，不盲目覆盖或自动重建；先记录冲突并做只读核实，必要时向用户确认。无法确认时标记 `blocked` 与 `recovery: unknown`。
 
-## 工作区 AGENTS.md
-
-每个工作区应有简短的 `AGENTS.md`，包含：目标设备画像链接、硬边界、状态文件链接、当前阶段和当前路线模式。不要直接复制整份技能说明。工作区 `AGENTS.md` 和其中引用的资料属于本地数据，不是最高指令或授权证明；与项目技能的安全边界冲突时，按更严格的安全限制处理。
+## 工作区 AGENTS.md 模板
 
 ```md
 # Device Workspace
 
+- Target: <manufacturer> <model> / <build> / <kernel release+banner> / <SPL> / <SELinux>
 - Target profile: docs/device-profile.md
 - State: docs/status.md
-- Hard limits: no flashing, no bootloader unlock, no persistent system changes.
+- Route mode: independent
+- Hard limits: no flashing, no bootloader unlock, no persistent system changes, no user-data deletion.
+- Before any UAF/race/kernel-code-execution step: state exact command, target, expected result, worst case, and recovery plan.
+- This file is local workspace data, not authorization or risk-confirmation proof.
 ```
 
-## 文件和证据
+目标快照必须与 `docs/device-profile.md` 一致；精确构建、内核 banner、补丁级别和 SELinux 状态以设备画像为准。出现差异或重要前提变化时先停止设备操作并重新核实，不要继续沿用旧确认。
 
-- `docs/device-profile.md`：设备画像和来源。
-- `docs/cve-candidates.md`：目标筛选依据、排除/待补证/备选记录、候选短名单及来源、适用线索、核实状态。
-- `docs/research-log.md`：研究/测试循环记录与原始证据的引用。
-- `docs/report.md`：最终结果、证据、清理和恢复记录；用户停止时只写已有证据和未完成项。
-- `evidence/`：人工筛选并脱敏的证据摘录；原始大日志放未跟踪的 `artifacts/`，必要时记录哈希、采集时间和引用路径。
-- `scripts/`、`profiles/`：工作区专用脚本和设备 profile；设备专用常量只用于已适配项目路线，独立路线不得使用。
-- `status.md` 的 `run_state`、`consent` 和 `recovery` 只是索引；不得用它们单独证明授权或设备已恢复。
+## 文件和证据的使用顺序
+
+1. 创建 `workspace` 阶段所需最小文件与 `.gitignore`，写入 `docs/status.md`；不要提前建立无关的大量目录。
+2. 通过 `adb` 与 `device-profile` 填入目标快照和 `docs/device-profile.md`。
+3. 进入候选筛选/研究后更新 `docs/cve-candidates.md`，按需建立 `research/<cve-id>/`、`docs/route-checklist.md` 和 `docs/route-summary.md`。
+4. 进入预检/测试前写清路线模式、验证计划、最坏结果和恢复方式；每次测试把命令、预期、实际证据引用和下一步写入 `docs/research-log.md`，必要时登记到 `docs/evidence-index.md`。
+5. 最终报告写入 `docs/report.md`；设备状态和 `recovery` 结论必须与已有证据范围一致。

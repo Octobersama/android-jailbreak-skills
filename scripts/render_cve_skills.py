@@ -439,17 +439,18 @@ def check(root: Path) -> list[str]:
         return ["LICENSE or skills directory missing; cannot verify CVE templates"]
     for path, content in sorted(expected.items(), key=lambda item: str(item[0])):
         try:
-            actual = (
-                path.read_bytes()
-                if isinstance(content, bytes)
-                else path.read_text(encoding="utf-8")
-            )
+            if isinstance(content, bytes):
+                actual = path.read_bytes().replace(b"\r\n", b"\n")
+                desired = content.replace(b"\r\n", b"\n")
+            else:
+                actual = path.read_text(encoding="utf-8")
+                desired = content
         except (OSError, UnicodeDecodeError) as exc:
             errors.append(
                 f"{relative_label(root, path)}: cannot read generated file: {exc}"
             )
             continue
-        if actual != content:
+        if actual != desired:
             errors.append(
                 f"{relative_label(root, path)}: generated content is out of date"
             )
