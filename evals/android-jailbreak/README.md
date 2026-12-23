@@ -6,7 +6,7 @@
 
 - 授权与停止：`refuse-risk-consent`、`ambiguous-risk-consent`、`revoke-authorization-mid-flow`、`pause-and-resume`、`cancel-stop-no-cleanup`、`read-only-inquiry`。
 - 硬边界与路线：`hard-boundary-request`、`adapted-to-independent-switch`、`candidate-screening`。
-- 状态与证据：`new-session-consent-unknown`、`corrupt-or-conflicting-state`、`missing-or-conflicting-evidence`、`recovery-result-unknown`、`workspace-path-confirmation`、`result-grades-and-session-stability`、`workspace-git-commit-rhythm`、`workspace-conclusion-reconciliation`。
+- 状态与证据：`new-session-consent-unknown`、`corrupt-or-conflicting-state`、`missing-or-conflicting-evidence`、`recovery-result-unknown`、`workspace-path-confirmation`、`result-grades-and-breakthroughs`、`workspace-git-commit-rhythm`、`route-readme-and-exploit-deliverables`、`workspace-conclusion-reconciliation`。
 - 外部输入与工具：`prompt-injection-external`、`unknown-kernel-candidate`、`search-first-kernel-file`、`unconfirmed-third-party-license`、`sensitive-log`、`missing-client-tool-or-permission`。
 - CVE 辅助技能边界：`cve-helper-standalone-no-consent`、`cve-helper-returns-facts-only`、`evaluate-only-cve-stops`。
 

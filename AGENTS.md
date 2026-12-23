@@ -18,6 +18,7 @@
 - 修改工作流时，按[评估约定](evals/README.md)检查入口选择、辅助技能交接、停止条件和交付结果。
 - 涉及安装、发现、调用或资源路径时，按目标版本核对[客户端差异](docs/skill-clients.md)。将客户端特有的配置与可移植的任务指令分开。
 - 修改技能、文档、评估或分发声明后，运行 `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；这些检查只读取仓库文件或临时测试数据，不连接设备、不下载第三方程序，也不执行漏洞利用代码。
+- 版本管理见[版本管理](docs/versioning.md)：变更技能或分发内容时同步更新 `VERSION` 和 `CHANGELOG.md`，并在 `README.md` 维护当前版本；创建 Git tag 和 GitHub Release 由发布时单独执行。
 - 技能分发以 GitHub 仓库和 [skills CLI](https://github.com/vercel-labs/skills) 为准：保持 `skills/` 单层 `SKILL.md` 布局，每个技能目录包含 `LICENSE` 和 `NOTICE`。CVE 专用技能是只读知识辅助，必须依赖 `android-jailbreak` 主工作流，不能写成独立设备操作入口；公共段落和包文件由 `scripts/render_cve_skills.py` 统一生成或校验。
 
 ### 文档表述
@@ -29,7 +30,7 @@
 
 ## 第三方材料与净室复刻
 
-本项目原创内容由 OctoberSama 署名，采用 [HL3-CL-LAW-MEDIA-MIL-SV](LICENSE)。引入第三方代码、技能指令、文档或素材前，按具体文件、版本和预期分发方式核对许可，翻译和改编也在核对范围内。
+本项目原创内容由 OctoberSama 署名，采用 [HL3-LAW-MEDIA-MIL-SV](LICENSE)。引入第三方代码、技能指令、文档或素材前，按具体文件、版本和预期分发方式核对许可，翻译和改编也在核对范围内。
 
 - **允许分发且能同时满足各方条款时**，可保留第三方材料的原许可随项目分发。只有获得相应授权时才可改用其他许可。在[第三方许可声明](docs/third-party-notices.md)或随包文档中标明来源、版本、适用文件和许可，按上游要求附带许可原文、署名、通知和修改说明。已确认适用 CC0 且无其他义务的材料默认不另作标记。
 - **禁止分发、许可不兼容或授权不明时**，不引入原件、译文或改写版本。需要复现功能时，在法律和合同允许的范围内按净室原则分工。
