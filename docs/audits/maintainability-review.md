@@ -128,7 +128,7 @@
 
 **证据**
 
-- `scripts/check_repo.py:180-207` 只检查 `SKILL.md` 中反引号包裹的 `references/`、`scripts/`、`assets/` 资源路径；`scripts/check_repo.py:214-257` 的 Markdown 链接检查只保证目标位于仓库内，不保证位于当前技能目录内。当前单个技能中未发现越界 Markdown 链接，但添加 `[text](../../docs/...)` 或兄弟技能私有文件链接会绕过技能隔离约束（`docs/skill-design.md:19`）。
+- `scripts/check_repo.py:180-207` 只检查 `SKILL.md` 中反引号包裹的 `references/`、`scripts/`、`assets/` 资源路径；`scripts/check_repo.py:214-257` 的 Markdown 链接检查只保证目标位于仓库内，不保证位于当前技能目录内。当前单个技能中未发现越界 Markdown 链接，但添加指向技能目录外的 Markdown 链接（例如以 `../../docs/` 为目标的文本链接）或兄弟技能私有文件链接会绕过技能隔离约束（`docs/skill-design.md:19`）。
 - `scripts/check_repo.py:49-53` 用 `ROOT.rglob()` 收集文件，`check_skills()` 对技能目录执行 `resolve()` 后只检查资源目标相对 `skill_root`；没有先确认技能目录本身及被读取文件解析后仍位于仓库根内。符号链接可能让检查器读取仓库外文件，或把外部目录当作技能根。
 - `scripts/check_repo.py:239-248` 在判断本地绝对路径前先按 URL scheme 跳过；`C:/work/file.md` 这类 Windows 盘符路径会被当成 scheme `c` 的外部 URL 放过。
 - `scripts/check_repo.py:147,220,273,316,353,367` 等直接 `read_text()`；遇到编码或 I/O 错误会中断检查。相对地，敏感信息扫描在 `:341-343` 捕获错误后直接 `continue`，既不报告未完成检查，也可能静默漏扫。
