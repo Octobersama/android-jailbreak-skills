@@ -40,7 +40,7 @@
 | 查看 Android 提权工作流设计 | [工作流设计](docs/workflow-design.md) |
 | 查阅开放规范、职责划分和设计依据 | [设计与评估建议](docs/skill-design.md) |
 | 查看各 Agent Skills 客户端（OMP、Claude Code、Codex 等）的发现与调用差异 | [客户端适配与验收](docs/skill-clients.md) |
-| 运行技能声明、链接、评估和敏感信息静态检查 | `python3 scripts/check_repo.py`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
+| 运行技能声明、链接、评估和敏感信息静态检查 | `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
 
 ## 许可
 

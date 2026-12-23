@@ -15,3 +15,5 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate skills, links, evals and repository policy
         run: python3 scripts/check_repo.py
+      - name: Run static checker unit tests
+        run: python3 -m unittest discover -s tests -v

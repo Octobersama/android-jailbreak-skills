@@ -67,6 +67,8 @@ def tracked_paths() -> list[str] | None:
 
 def parse_scalar(value: str) -> object:
     value = value.strip()
+    if not value or value.startswith("#"):
+        return None
     if value.startswith('"'):
         try:
             parsed = json.loads(value)
@@ -82,6 +84,14 @@ def parse_scalar(value: str) -> object:
         if "'" in inner.replace("''", ""):
             raise ValueError("unescaped single quote in single-quoted scalar")
         return inner.replace("''", "'")
+    if value[0] in "[{":
+        raise ValueError("YAML arrays and mappings are not supported in the restricted subset")
+    if value[0] in "|>&*!%@`":
+        raise ValueError("YAML block scalars, anchors, aliases, tags and directives are not supported")
+    if ":" in value:
+        raise ValueError("unquoted scalar must not contain ':'")
+    if "#" in value:
+        raise ValueError("unquoted scalar must not contain '#'")
     lower = value.lower()
     if lower in {"true", "false"}:
         return lower == "true"
@@ -152,7 +162,7 @@ def check_skills() -> tuple[int, dict[str, Path]]:
                 err(skill_file, f"name {name!r} does not match directory {skill_dir.name!r}")
         if description is None:
             err(skill_file, "missing required description field")
-        elif not isinstance(description, str) or not description:
+        elif not isinstance(description, str) or not description.strip():
             err(skill_file, "description must be a non-empty string")
         elif len(description) > 1024:
             err(skill_file, f"description is {len(description)} chars (max 1024)")
@@ -179,13 +189,19 @@ def check_skills() -> tuple[int, dict[str, Path]]:
             if not target.is_file() or not target.read_text(encoding="utf-8").strip():
                 err(target, f"required reference missing or empty for {skill_dir.name}")
         # Check inline resource paths in the skill entry file.
+        skill_root = skill_dir.resolve()
         for token in re.findall(r"`([^`]+)`", text):
             token = token.strip()
             if not token.startswith(("references/", "scripts/", "assets/")):
                 continue
             if any(ch in token for ch in "<>*?[]"):
                 continue
-            target = skill_dir / token
+            target = (skill_dir / token).resolve()
+            try:
+                target.relative_to(skill_root)
+            except ValueError:
+                err(skill_file, f"resource path escapes skill directory: {token}")
+                continue
             if not target.exists():
                 err(skill_file, f"resource path does not exist: {token}")
     expected_dirs = {"android-jailbreak", "cve-catalog", "poc-library"}
@@ -244,7 +260,15 @@ def check_markdown_links(files: list[Path]) -> int:
 
 def check_evals(skills: dict[str, Path]) -> int:
     count = 0
-    for json_file in sorted((ROOT / "evals").rglob("*.json")):
+    eval_root = ROOT / "evals"
+    json_files = sorted(eval_root.rglob("*.json")) if eval_root.is_dir() else []
+    if not json_files:
+        err(eval_root, "no evaluation case JSON files found")
+        return count
+    top_readme = eval_root / "README.md"
+    if not top_readme.is_file() or not top_readme.read_text(encoding="utf-8").strip():
+        err(top_readme, "evaluation README missing or empty")
+    for json_file in json_files:
         try:
             data = json.loads(json_file.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
@@ -286,11 +310,13 @@ def check_evals(skills: dict[str, Path]) -> int:
                 err(json_file, f"case {case_id} assertions must contain non-empty strings")
             count += 1
         readme = json_file.parent / "README.md"
-        if readme.is_file():
-            readme_text = readme.read_text(encoding="utf-8")
-            for case_id in ids:
-                if f"`{case_id}`" not in readme_text:
-                    err(readme, f"case id not documented: {case_id}")
+        if not readme.is_file() or not readme.read_text(encoding="utf-8").strip():
+            err(readme, f"evaluation workflow README missing or empty for {json_file.parent.name}")
+            continue
+        readme_text = readme.read_text(encoding="utf-8")
+        for case_id in ids:
+            if f"`{case_id}`" not in readme_text:
+                err(readme, f"case id not documented: {case_id}")
     return count
 
 

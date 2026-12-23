@@ -29,3 +29,13 @@
 - `python -m json.tool evals/android-jailbreak/cases.json`：通过。
 - `git diff --check`：通过；Git 仅提示 Windows 换行符转换警告。
 - 未执行真实设备命令或漏洞利用代码；未提交或推送远程仓库。
+
+## 第二轮整改
+
+- 收紧受限 YAML frontmatter 标量子集：拒绝空白 description、注释/空值、数组/映射、未加引号的冒号，以及块标量/锚点/别名等构造；无效或未闭合引号记录为错误。
+- 资源引用解析后必须位于所属技能目录内；评估目录必须存在至少一个用例 JSON、顶层 README 和每个工作流目录 README，并校验用例 ID 引用。
+- 新增 `tests/test_check_repo.py` 的 11 个 `unittest` 用例，覆盖正常输入和上述异常输入；GitHub Actions 增加测试步骤。
+- 澄清 `canceled` 可与 `recovery: pending`/`unknown` 并存，工作流完成状态、实际观测结果和设备恢复验证分别记录。
+- 复查全部辅助技能入口均包含风险确认和硬边界/安全参考条款；独立包 manifest 尚不存在。
+- 许可证检查覆盖根 `LICENSE`、README 许可标识、技能 `license` 字段和第三方声明存在性；独立分发包内逐包许可证完整性仍需发布流程核验，当前标记为未决项。
+- 第二轮静态核验：`python -m unittest discover -s tests -v` 11 项通过；`python scripts/check_repo.py` 通过（77 个技能、45 个本地链接、18 个评估用例、265 个文件）；`git diff --check` 通过。
