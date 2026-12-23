@@ -22,7 +22,7 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 import render_cve_skills  # noqa: E402
 
-EXPECTED_LICENSE = "HL3-CL-LAW-MEDIA-MIL-SV"
+EXPECTED_LICENSE = "HL3-LAW-MEDIA-MIL-SV"
 SKIP_PARTS = {".git", ".codegraph", ".scratch", "__pycache__"}
 REQUIRED_SKILL_REFS = {
     "android-jailbreak": {
@@ -45,6 +45,7 @@ SECRET_PATTERNS = [
     re.compile(r"eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\."),
 ]
 WINDOWS_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
+VERSION_RE = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)")
 SECRET_SUFFIXES = {".md", ".json", ".yml", ".yaml", ".py", ".txt", ".sh"}
 
 
@@ -491,6 +492,29 @@ class RepoChecker:
             if ignore_text is not None and "/.scratch/" not in ignore_text:
                 self.error(gitignore, "must ignore local .scratch/ ticket workspace")
 
+    def check_versioning(self) -> None:
+        version_file = self.root / "VERSION"
+        version: str | None = None
+        if not version_file.is_file():
+            self.error(version_file, "required version file missing")
+        else:
+            raw = self.ctx.read_text(version_file)
+            if raw is not None:
+                version = raw.strip()
+                if not VERSION_RE.fullmatch(version):
+                    self.error(version_file, "version must use MAJOR.MINOR.PATCH")
+                    version = None
+        changelog = self.root / "CHANGELOG.md"
+        if not changelog.is_file():
+            self.error(changelog, "required changelog file missing")
+        else:
+            text = self.ctx.read_text(changelog)
+            if text is not None:
+                if not text.strip():
+                    self.error(changelog, "changelog is empty")
+                elif version is not None and f"## [v{version}]" not in text:
+                    self.error(changelog, f"missing heading for v{version}")
+
     def check_cve_templates(self) -> None:
         self.errors.extend(render_cve_skills.check(self.root))
 
@@ -503,6 +527,7 @@ class RepoChecker:
         secret_checked = self.check_secrets(files)
         self.check_poc_revisions()
         self.check_project_consistency()
+        self.check_versioning()
         self.check_cve_templates()
         return skill_count, {
             "skills": skill_count,

@@ -1,7 +1,7 @@
 ---
 name: poc-library
 description: 提供本项目记录的 Android 内核提权公开 PoC、研究仓库、版本、许可和验证状态索引。Use during CVE candidate research or adapted-project checks to locate public reference implementations without bundling executable exploit code into the skill.
-license: HL3-CL-LAW-MEDIA-MIL-SV
+license: HL3-LAW-MEDIA-MIL-SV
 ---
 
 # PoC 资料库

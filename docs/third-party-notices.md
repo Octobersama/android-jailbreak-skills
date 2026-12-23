@@ -2,7 +2,7 @@
 
 ## Matt Pocock 的工程技能配置模板
 
-本项目按 [Hippocratic License 3.0（`HL3-CL-LAW-MEDIA-MIL-SV`）](../LICENSE) 分发下列文件的完整改写版。表中模板均来自 [mattpocock/skills 1.3.2](https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/setup-matt-pocock-skills)。
+本项目按 [Hippocratic License 3.0（`HL3-LAW-MEDIA-MIL-SV`）](../LICENSE) 分发下列文件的完整改写版。表中模板均来自 [mattpocock/skills 1.3.2](https://github.com/mattpocock/skills/tree/6634aff3416b6cd9cc6ac825ab68349096ff35eb/skills/engineering/setup-matt-pocock-skills)。
 
 | 本项目文件 | 上游模板 | 改写范围 |
 | --- | --- | --- |
@@ -15,7 +15,7 @@
 
 技能目录不包含上述 Matt Pocock 模板改写；每个技能目录随包附带项目 [LICENSE](../LICENSE) 和 `NOTICE` 文件（由 `scripts/render_cve_skills.py` 同步），独立安装时保留这两个文件。若未来将第三方材料引入技能目录，先按具体文件和分发方式核对许可并补充随包声明。
 
-分发上述完整改写版或其衍生作品时，按项目许可第 5 节和第 8.3 节保留相同的许可条件，随附项目许可和版权声明，显著标明修改，并保留下列上游版权及许可声明。单独分发上游模板的副本或实质性部分时，也须保留下列声明。
+分发上述完整改写版或其衍生作品时，按项目许可第 5 节（含第 5.2 节对修改/衍生作品再分发的要求）随附项目许可和版权声明，显著标明修改，并保留下列上游版权及许可声明。单独分发上游模板的副本或实质性部分时，也须保留下列声明。
 
 ```text
 MIT License
@@ -40,3 +40,9 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Android Jailbreak Skills logo
+
+- 文件：[assets/logo.svg](../assets/logo.svg)（原样保留）与 [assets/logo.png](../assets/logo.png)（由 SVG 渲染的圆形透明版本）。
+- 来源：[Google Material Symbols Rounded](https://github.com/google/material-design-icons/tree/master/symbols/web) 的 `adb`、`tag` 图标及 Android robot；本项目对图形进行组合、缩放、配色调整，并生成圆形 PNG 裁切版本。原 SVG 未修改。
+- 许可：Material Symbols 以 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 提供，完整许可文本保留在 `assets/logo.svg` 的 `<metadata>` 中；Android robot 来自 Google，并按 [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/) 使用。再分发 logo 时请保留本声明及 `assets/logo.svg` 内的许可文本。

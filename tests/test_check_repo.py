@@ -44,7 +44,7 @@ class CheckRepoTest(unittest.TestCase):
         lines = ["---", f"name: {name}"]
         if description_line is not None:
             lines.append(description_line)
-        lines.extend(["license: HL3-CL-LAW-MEDIA-MIL-SV", "---", body])
+        lines.extend(["license: HL3-LAW-MEDIA-MIL-SV", "---", body])
         return "\n".join(lines) + "\n"
 
     def make_aux_skills(self) -> None:
@@ -83,9 +83,11 @@ class CheckRepoTest(unittest.TestCase):
         self.make_aux_skills()
         self.write(
             "README.md",
-            "skills/android-jailbreak/SKILL.md\nskills/cve-catalog/SKILL.md\n"
-            "skills/poc-library/SKILL.md\nHL3-CL-LAW-MEDIA-MIL-SV\n",
+            "v0.1.0\nskills/android-jailbreak/SKILL.md\nskills/cve-catalog/SKILL.md\n"
+            "skills/poc-library/SKILL.md\nHL3-LAW-MEDIA-MIL-SV\n",
         )
+        self.write("VERSION", "0.1.0\n")
+        self.write("CHANGELOG.md", "## [v0.1.0] - 2026-12-23\n\n- 初始版本。\n")
         for name, content in {
             "AGENTS.md": "维护说明。\n",
             "GLOSSARY.md": "术语。\n",
@@ -149,7 +151,7 @@ class CheckRepoTest(unittest.TestCase):
             errors: list[str] = []
             with self.subTest(line=line):
                 fields = check_repo.parse_frontmatter(
-                    f"---\nname: demo\n{line}\nlicense: HL3-CL-LAW-MEDIA-MIL-SV\n---\nBody\n",
+                    f"---\nname: demo\n{line}\nlicense: HL3-LAW-MEDIA-MIL-SV\n---\nBody\n",
                     self.root / "SKILL.md",
                     lambda path, message: errors.append(f"{path}: {message}"),
                 )
@@ -332,12 +334,28 @@ class CheckRepoTest(unittest.TestCase):
         checker.check_project_consistency()
         self.assertIn("distribution license file missing", "\n".join(checker.errors))
 
+    def test_versioning_requires_semver_and_matching_docs(self) -> None:
+        self.make_full_repo()
+        checker = self.checker()
+        checker.check_versioning()
+        self.assertEqual(checker.errors, [])
+
+        self.write("VERSION", "0.1\n")
+        checker = self.checker()
+        checker.check_versioning()
+        self.assertIn("version must use MAJOR.MINOR.PATCH", "\n".join(checker.errors))
+
+        self.write("VERSION", "0.2.0\n")
+        checker = self.checker()
+        checker.check_versioning()
+        self.assertIn("missing heading for v0.2.0", "\n".join(checker.errors))
+
     def test_cve_template_check_detects_generated_drift(self) -> None:
         self.write("LICENSE", "LICENSE\n")
         self.write(
             "skills/cve-2020-0001/SKILL.md",
             "---\nname: cve-2020-0001\ndescription: \"demo\"\n"
-            "license: HL3-CL-LAW-MEDIA-MIL-SV\n---\n\n# CVE-2020-0001：demo\n\n正文。\n",
+            "license: HL3-LAW-MEDIA-MIL-SV\n---\n\n# CVE-2020-0001：demo\n\n正文。\n",
         )
         self.write(
             "skills/cve-2020-0001/references/process.md",

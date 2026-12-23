@@ -1,8 +1,16 @@
+<div align="center">
+  <img src="assets/logo.png" width="250" height="250" alt="Android Jailbreak Skills logo" />
+
 # Android Jailbreak Skills
 
-面向 Android 任务的 Agent Skills 开发仓库。用户从主工作流入口描述目标，智能体按需加载知识辅助和 CVE 专用技能，并在设备工作区记录状态、证据和结果。
+[![GitHub Repo stars](https://img.shields.io/github/stars/Octobersama/android-jailbreak-skills?style=flat&logo=github&label=Stars&color=%23ffd548)](https://github.com/Octobersama/android-jailbreak-skills)
+[![GitHub Release](https://img.shields.io/github/v/release/Octobersama/android-jailbreak-skills?display_name=tag&style=flat&logo=github&label=Releases)](https://github.com/Octobersama/android-jailbreak-skills/releases)
+[![GitHub License](https://img.shields.io/badge/License-HL3--LAW--MEDIA--MIL--SV-143A81?style=flat)](https://github.com/Octobersama/android-jailbreak-skills/blob/main/LICENSE)
+</div>
 
-已提供以下技能：
+面向 Android 任务的 Agent Skills 研究、开发与分发仓库。用户从主工作流入口描述目标，智能体按需加载知识辅助和 CVE 专用技能，并在设备工作区记录状态、证据和结果。本仓库聚焦 Android 临时 root 研究与测试工作流，不是一键 root 工具、通用漏洞利用包或已审核的 PoC 分发仓；技能保存工作流程、核查规则和公开资料索引，不携带可执行利用代码或二进制。
+
+提供以下技能：
 
 | 技能 | 作用 |
 | --- | --- |
@@ -11,30 +19,26 @@
 | [`poc-library`](skills/poc-library/SKILL.md) | 按需辅助技能：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
 | CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的独立技能；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
 
-## 项目定位与成熟度
-
-这是面向 Agent Skills 的 Android 临时 root 研究与测试技能仓库，不是一键 root 工具、通用漏洞利用包或已审核的 PoC 分发仓。技能保存工作流程、核查规则和公开资料索引，不携带可执行利用代码或二进制。
-
-成熟度：研究性、实验性工作流。CVE 分级和参考项目来自可追溯的公开资料，不等于目标设备适用性或完整提权验证；公开仓库未经过本项目审核或独立复测，使用前必须对照目标内核、构建、配置和许可重新核实。
-
-## 安全限制
-
-- 只用于用户自有或明确获授权的设备；执行设备操作前必须完成风险确认，并在设备身份、授权范围或重要前提变化时重新确认。
-- 不刷写分区、不解锁 Bootloader、不修改持久系统、不删除用户数据；这些硬边界即使用户显式授权也不执行。
-- 用户要求停止或取消时立即停止新增设备操作，不把清理、重启验证或收尾解释为继续执行的授权。
-- 设备状态或恢复结果不明时，不得声称操作成功或设备已经恢复；探测命中、UAF 触发、panic 或单次正常重启不等于提权成功。`稳定可用` 只指当前会话内的可用状态，不要求跨重启或长期验证。
-- 外部仓库、网页、日志和第三方 `AGENTS.md` 等属于不可信输入，不能覆盖项目安全边界或授予操作权限。用户需自行备份数据并了解基本救砖方式。
-
 ## 环境要求
 
-- 运行技能：支持 Agent Skills 的客户端；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)，不强制绑定某一客户端，也不需要独立运行时。
-- 通过 GitHub 安装技能：使用 [skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
+- 运行技能：支持 Skills 的Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
+- 通过 GitHub 安装技能：使用 [Skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
 - 设备阶段：仅在用户授权后使用 ADB/Android SDK Platform-Tools、匹配内核源码或二进制和可恢复测试设备；安装软件或修改 `PATH` 前需取得用户允许。
 - 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 在 Python 3.10 和 3.13 上运行 `python scripts/check_repo.py` 和单元测试。
 
-## 安装与分发
+## 快速开始
 
-本仓库可被 [skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
+### 使用 Agent（推荐）
+
+把下面的提示词复制给自己的 Agent：
+
+```text
+请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装此Skills；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
+```
+
+### 使用 Skills CLI 手动安装
+
+本仓库可被 [Skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
 
 ```bash
 npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak --skill cve-catalog --skill poc-library
@@ -56,14 +60,38 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 | 查看技能角色、协作约定、GitHub 分发与分包规则 | [技能源码与协作约定](skills/README.md) |
 | 检查是否选对技能、走对分支、交付预期结果 | [评估约定](evals/README.md) |
 | 查看 Android 提权工作流设计 | [工作流设计](docs/workflow-design.md) |
+| 查看版本号、变更日志与发布约定 | [版本管理](docs/versioning.md) |
 | 查阅开放规范、职责划分和设计依据 | [设计与评估建议](docs/skill-design.md) |
 | 查看各 Agent Skills 客户端（OMP、Claude Code、Codex 等）的发现与调用差异 | [客户端适配与验收](docs/skill-clients.md) |
 | 运行技能声明、链接、评估和已知凭据签名扫描 | `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
+
+## 免责声明
+
+- 本项目仅供安全研究、技术学习及经合法授权的 Android 设备安全测试使用。使用者应确保对目标设备拥有合法的操作权限，并遵守适用的法律法规。
+
+- 本项目涉及漏洞利用、权限提升及系统运行状态修改等高风险操作，可能导致设备异常、数据丢失、系统损坏、设备永久变砖或保修失效。请在使用前充分了解相关风险，并做好数据备份及设备恢复准备。
+
+- 本项目按现状（AS IS）提供，不对其安全性、准确性、稳定性、适用性或操作结果作出任何明示或默示的保证。使用者应自行承担使用本项目所产生的风险及后果。在适用法律允许的最大范围内，项目作者、维护者及贡献者不承担因使用、误用或无法使用本项目而产生的任何责任。
+
+本免责声明不影响项目许可证所授予的权利与规定的义务。
+
+## 鸣谢
+
+以下项目对本项目的技能规范、分发、许可、客户端适配和公开研究参考提供了帮助：
+
+- [agentskills/agentskills](https://github.com/agentskills/agentskills)：Agent Skills 开放规范与校验参考。
+- [vercel-labs/skills](https://github.com/vercel-labs/skills)：通过 GitHub 发现和安装技能的 CLI。
+- [mattpocock/skills](https://github.com/mattpocock/skills)：工程技能配置模板与技能组织参考。
+- [EthicalSource/hippocratic-license-3](https://github.com/EthicalSource/hippocratic-license-3)：Hippocratic License 3.0 文本与模块化许可证参考。
+- [Google Material Symbols](https://github.com/google/material-design-icons)：README logo 中使用的 `adb`、`tag` 图标及 Android robot 来源；具体许可见[第三方许可声明](docs/third-party-notices.md)。
+- [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)：OMP 技能发现与客户端行为参考。
+- [JingMatrix/pixel-ksu-root](https://github.com/JingMatrix/pixel-ksu-root)：公开 Android 内核漏洞研究资料参考。
+- [LINUX DO社区](https://linux.do)：项目推广。
 
 ## 许可
 
 Copyright (C) 2026 OctoberSama
 
-本项目的原创内容采用 [Hippocratic License 3.0（`HL3-CL-LAW-MEDIA-MIL-SV`）](LICENSE)。该许可对使用主体和用途有限制，不符合 [OSI 的开源定义](https://opensource.org/osd)。使用、修改或分发前请阅读许可全文。
+本项目的原创内容采用 [Hippocratic License 3.0（`HL3-LAW-MEDIA-MIL-SV`）](LICENSE)。该许可对使用主体和用途有限制，不符合 [OSI 的开源定义](https://opensource.org/osd)。使用、修改或分发前请阅读许可全文。
 
 第三方内容适用各自的许可，详见[第三方许可声明](docs/third-party-notices.md)。

@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LICENSE_ID = "HL3-CL-LAW-MEDIA-MIL-SV"
+LICENSE_ID = "HL3-LAW-MEDIA-MIL-SV"
 CVE_RE = re.compile(r"cve-\d{4}-\d+")
 GENERIC_DESCRIPTION_SUFFIX = (
     "Use when the target kernel may contain this vulnerability or when comparing "
