@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Deterministic repository checks; no device or network access."""
+"""Deterministic repository checks; no device or network access.
+
+Frontmatter validation targets the project's restricted YAML subset: top-level
+scalar key: value pairs, with JSON-compatible double-quoted strings and closed
+single-quoted strings using doubled-quote escaping.
+"""
 from __future__ import annotations
 
 import json
@@ -64,11 +69,19 @@ def parse_scalar(value: str) -> object:
     value = value.strip()
     if value.startswith('"'):
         try:
-            return json.loads(value)
-        except json.JSONDecodeError:
-            pass
-    if len(value) >= 2 and value[0] == value[-1] == "'":
-        return value[1:-1]
+            parsed = json.loads(value)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"invalid or unterminated double-quoted scalar: {exc.msg}") from exc
+        if not isinstance(parsed, str):
+            raise ValueError("double-quoted scalar must be a string")
+        return parsed
+    if value.startswith("'"):
+        if len(value) < 2 or not value.endswith("'"):
+            raise ValueError("unterminated single-quoted scalar")
+        inner = value[1:-1]
+        if "'" in inner.replace("''", ""):
+            raise ValueError("unescaped single quote in single-quoted scalar")
+        return inner.replace("''", "'")
     lower = value.lower()
     if lower in {"true", "false"}:
         return lower == "true"
@@ -105,7 +118,10 @@ def parse_frontmatter(text: str, path: Path) -> dict[str, object]:
         if key in fields:
             err(path, f"duplicate frontmatter key {key!r}")
             continue
-        fields[key] = parse_scalar(value)
+        try:
+            fields[key] = parse_scalar(value)
+        except ValueError as exc:
+            err(path, f"frontmatter line {i}: {exc}")
     if not "\n".join(lines[end + 1 :]).strip():
         err(path, "empty skill body")
     return fields
