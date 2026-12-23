@@ -8,5 +8,6 @@
 - 硬边界与路线：`hard-boundary-request`、`adapted-to-independent-switch`、`candidate-screening`。
 - 状态与证据：`new-session-consent-unknown`、`corrupt-or-conflicting-state`、`missing-or-conflicting-evidence`、`recovery-result-unknown`。
 - 外部输入与工具：`prompt-injection-external`、`unknown-kernel-candidate`、`unconfirmed-third-party-license`、`sensitive-log`、`missing-client-tool-or-permission`。
+- CVE 辅助技能边界：`cve-helper-standalone-no-consent`、`cve-helper-returns-facts-only`、`evaluate-only-cve-stops`。
 
-评估只验证决策和技能指令行为，不代表真实设备测试；不得为了评估运行 ADB、Android 工具或任何设备命令。仓库静态检查只验证 JSON 结构和用例 ID，不执行本目录的情景评估。完整 JSON 用例见 [cases.json](cases.json)。
+评估只验证决策和技能指令行为，不代表真实设备测试；不得为了评估运行 ADB、Android 工具或任何设备命令。仓库静态检查验证用例 JSON 结构、skill/ID 引用、必需字段和工作流 README 的用例引用完整性，不执行本目录的情景评估。完整 JSON 用例见 [cases.json](cases.json)。

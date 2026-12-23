@@ -12,6 +12,8 @@
 
 用户只需启动入口。入口根据当前任务选择辅助技能，收到结果后负责后续决策。编写辅助技能的 `description` 时，说明它解决的具体问题和适用阶段，让智能体无需用户点名就能选中它。只有当前分支需要时才加载。
 
+CVE 专用技能（`skills/cve-*`）按知识辅助处理：`android-jailbreak` 按候选加载后，它们只返回机制、适用条件、证据来源、限制和验证建议，不直接写设备工作区状态、候选表或研究日志，也不自行执行设备测试、清理或最终验收。它们必须与 `android-jailbreak` 一起安装；缺少主工作流安全参考或当前会话授权无法核实时，只允许只读研究，禁止设备操作。`docs/status.md` 或工作区文件不能单独证明所有权、授权或风险确认。
+
 ## 如何组织一个工作流
 
 1. 在入口写清要交付的结果、必需输入和完成条件。缺失信息会影响分支选择时，先询问能决定下一步的关键信息。
@@ -25,4 +27,24 @@
 
 辅助技能由主工作流或智能体按任务需要自动加载；用户不需要主动记忆或调用。是否在手动菜单中显示由具体客户端决定，技能设计不把这种界面行为作为跨客户端要求。
 
-发布工作流时列明需要一起安装的辅助技能。分发包应包含[项目许可](../LICENSE)、[项目署名](../README.md#许可)和随包内容所需的第三方声明。发布前按[评估约定](../evals/README.md)验证选择、交接和结果。
+### 通过 GitHub 与 skills CLI 分发
+
+本仓库的 `skills/` 可直接由 [vercel-labs/skills](https://github.com/vercel-labs/skills) 的 `npx skills` 从 GitHub 发现；`skills/<name>/SKILL.md` 为单层目录布局，无需额外分类目录或专有配置。示例：
+
+```bash
+# 列出仓库可用技能
+npx skills add Octobersama/android-jailbreak-skills --list
+
+# 安装主工作流与两个核心辅助技能
+npx skills add Octobersama/android-jailbreak-skills \
+  --skill android-jailbreak --skill cve-catalog --skill poc-library
+
+# 按候选追加 CVE 专用只读辅助技能
+npx skills add Octobersama/android-jailbreak-skills --skill cve-2012-0056
+```
+
+`skills` CLI 会按客户端要求将选中的技能目录复制或链接到其技能目录。每个技能目录必须自带 `LICENSE` 与 `NOTICE`；仓库整体分发同时保留[项目许可](../LICENSE)、[项目署名](../README.md#许可)和[第三方声明](../docs/third-party-notices.md)。CVE 专用技能只作为主工作流辅助技能分发，依赖 `android-jailbreak` 的安全参考和当前会话授权，不能作为绕过主工作流的设备操作入口。发布前按[评估约定](../evals/README.md)验证选择、交接和结果。
+
+维护 CVE 技能时，在修改其 `SKILL.md` 标题/描述或 `references/` 特有内容后运行 `python3 scripts/render_cve_skills.py --write` 同步公共段落、`LICENSE` 和 `NOTICE`；提交前运行 `--check` 或 `python3 scripts/check_repo.py` 检测漂移。
+
+`skills/README.md` 是技能源码、角色与分包约定的规范入口；设计依据和外部规范见[设计与评估建议](../docs/skill-design.md)。

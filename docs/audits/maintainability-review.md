@@ -272,3 +272,15 @@
 ## 审查结论
 
 基线 deterministic checks 全部通过，代码和文档已有清晰的安全意识与可追溯设计；但在 **CVE 技能独立加载安全契约、仅评估型技能控制流与职责边界、模板/项目事实重复、PoC 来源版本不可复现** 等结构性问题解决前，不建议把仓库判定为完全可维护或可独立分发。先完成 P1 项，再以同步校验、固定版本字段和少量行为测试锁定结果；P2 项可在下一轮集中处理，不需要为了拆文件而增加新的抽象层。
+
+## 改进实施记录
+
+用户决策（`ask` 工具）：CVE 专用技能采用 **helper-only** 模式，只作为 `android-jailbreak` 主工作流的只读知识辅助，缺少主工作流安全参考或当前会话授权时 fail-closed 只读研究。据此已实施：
+
+- 74 个 CVE 入口与过程参考由 `scripts/render_cve_skills.py` 生成/校验：统一声明 helper-only 依赖与安全边界，只读返回事实和建议，不写工作区状态、候选表或研究日志，不自行执行测试或验收；9 个仅评估/排除技能改为 evaluate-only 模板，3 个用户态问题修正 description；`process.md` 不再复制 `adapted-projects.md` 的项目清单。
+- 每个技能目录包含项目 `LICENSE` 与 `NOTICE`，公共段落、评估型模板和包文件可由生成器重复生成并用 `--check` 检测漂移；`process.md` 项目重复段已清零。
+- `pocs.md` 主表与研究表增加“版本/提交”列；`adapted-projects.md` 项目条目增加 revision 字段，`projects.md` 同步标记固定状态；`check_repo.py` 校验 PoC 表字段。
+- `scripts/check_repo.py` 重构为显式上下文的 `RepoChecker`：限制仓库与技能目录 containment、报告符号链接越界、识别 Windows 盘符路径、统一 I/O 错误处理、排序输出，并拆分 artifact 与秘密扫描；CI 覆盖 Python 3.10/3.13。
+- 文档同步：`skills/README.md`、`README.md`、`docs/skill-clients.md` 增加 GitHub + `npx skills add` 分发与核心/CVE 技能依赖说明；权威来源表、评估 README、敏感信息措辞、ADR 关系、来源核验边界和审计记录完成整理。
+- 新增 3 个 CVE 辅助技能边界评估用例，并在隔离只读会话中复测均满足断言：`cve-helper-standalone-no-consent`、`cve-helper-returns-facts-only`、`evaluate-only-cve-stops`；未向执行者提供断言，未执行设备或网络操作。
+- 本地 `npx skills add . --list` 可发现 77 个技能；临时目录安装 `cve-2012-0056` 验证单个技能目录会携带 `LICENSE`、`NOTICE`、`SKILL.md` 和 `references/`。
