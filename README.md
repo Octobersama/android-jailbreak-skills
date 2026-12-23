@@ -1,4 +1,12 @@
+<div align="center">
+  <img src="assets/logo.png" width="250" height="250" alt="Android Jailbreak Skills logo" />
+
 # Android Jailbreak Skills
+
+[![GitHub Repo stars](https://img.shields.io/github/stars/Octobersama/android-jailbreak-skills?style=flat&logo=github&label=Stars&color=%23ffd548)](https://github.com/Octobersama/android-jailbreak-skills)
+[![GitHub Release](https://img.shields.io/github/v/release/Octobersama/android-jailbreak-skills?display_name=tag&style=flat&logo=github&label=Releases)](https://github.com/Octobersama/android-jailbreak-skills/releases)
+[![GitHub License](https://img.shields.io/badge/License-HL3--LAW--MEDIA--MIL--SV-143A81?style=flat)](https://github.com/Octobersama/android-jailbreak-skills/blob/main/LICENSE)
+</div>
 
 当前版本：v0.1.0（见 [变更日志](CHANGELOG.md)）。
 
