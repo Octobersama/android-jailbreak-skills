@@ -17,6 +17,7 @@
 - 新增或拆分技能时，按[源码与协作约定](skills/README.md)区分面向用户的工作流入口和智能体按需使用的辅助技能。格式以 [Agent Skills 开放规范](https://agentskills.io/specification.md)为准。设计取舍见[设计与评估建议](docs/skill-design.md)。
 - 修改工作流时，按[评估约定](evals/README.md)检查入口选择、辅助技能交接、停止条件和交付结果。
 - 涉及安装、发现、调用或资源路径时，按目标版本核对[客户端差异](docs/skill-clients.md)。将客户端特有的配置与可移植的任务指令分开。
+- 修改技能、文档、评估或分发声明后，运行 `python3 scripts/check_repo.py`；该检查只读取仓库文件，不连接设备、不下载第三方程序，也不执行漏洞利用代码。
 
 ### 文档表述
 

@@ -1,6 +1,6 @@
 # 本地 Markdown 工单
 
-每个功能使用一个目录 `.scratch/<feature-slug>/`，首次发布时按需创建。
+每个功能使用一个目录 `.scratch/<feature-slug>/`，首次发布时按需创建。`.scratch/` 是本地工单和需求工作区，不纳入 Git 跟踪，也不随技能分发；需要长期保留的结论写入 `docs/` 或正式文档，不依赖 `.scratch/`。
 
 ## 发布和读取
 
