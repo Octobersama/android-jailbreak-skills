@@ -24,6 +24,7 @@
 | CVE-2020-0423 | [sparrow-labz/CVE-2020-0423](https://github.com/sparrow-labz/CVE-2020-0423) | 模拟器 KASAN 复现，README 日志为 QEMU x86、内核 4.14.150+。 | GPL-3.0（GitHub 仓库许可证元数据） | 公开 C 源码和崩溃日志；README 明确当前仅重建 KASAN 崩溃，后续内存操作仍未完成，不是已经验证的 Android 真机 root 工件。 |
 | CVE-2020-0423 | [wired0ut/CVE-2020-0423](https://github.com/wired0ut/CVE-2020-0423) | 具体设备、内核和构建未确认。 | 未确认（未见仓库级许可证） | 有 exploit.c，但 README 明确标记 WIP；不得仅凭文件名认定具备完整可运行提权能力。 |
 | CVE-2020-11239 | [github/securitylab：Qualcomm CVE-2020-11239 A71 exploit](https://github.com/github/securitylab/tree/main/SecurityExploits/Android/Qualcomm/CVE-2020-11239) | 明确验证于 Galaxy A71 的 A715FXXU3ATJ2／4.14.117-19828683；其他固件与机型不保证兼容。 | MIT（仓库根 LICENSE.md） | 包含 kgsl_exploit_slab_a71.c、头文件和 README，可执行 PoC 源码已公开；README 提供成功读写与内核程序执行输出，不含 root-shell 成功证据。 |
+| CVE-2021-0920 | [googleprojectzero/0days-in-the-wild：CVE-2021-0920 RCA 附录](https://github.com/googleprojectzero/0days-in-the-wild/blob/main/0day-RCAs/2021/CVE-2021-0920.md) | Android sk_buff 垃圾回收 UAF 的公开 RCA；文件附录含可编译 C PoC 源码，覆盖漏洞触发/复现，不等于完整 root exploit。 | Apache-2.0（googleprojectzero/0days-in-the-wild 仓库主许可证） | 公开 C 触发层面 PoC 和 RCA；未验证完整 Android 提权或目标设备适配，需按目标内核重新核实。 |
 | CVE-2022-0847 | [polygraphene/DirtyPipe-Android](https://github.com/polygraphene/DirtyPipe-Android) | 作者明确已运行 Pixel 6，SPL 2022-02-05 至 2022-04-05。README 另链接 Realme GT2 Pro 第三方移植，未将所有设备列为本项目验证目标。 | 未确认（主仓库未见独立 LICENSE；内含 Magisk 等第三方工件的许可须分别核对） | 公开 C/汇编源码、发布工件、配套模块和 root 截图；实现临时 root，重启失效。README 强烈警告其他目标可能崩溃，安装或更新 Magisk 可能永久变砖；某些 S22 被称为存在漏洞，但 README 明确未完成移植。 |
 | CVE-2022-20409 | [Markakd/bad_io_uring](https://github.com/Markakd/bad_io_uring) | Google Pixel 6 与 Samsung S22；README 给出一个 Pixel 6 5.10.66 构建，其他内核需要严格匹配目标构建。 | MIT（已读取主项目 LICENSE；tools 内第三方代码另有许可证） | 公开两设备 C 源码、构建文件、符号文件和辅助工具；README 声称取得 root shell，研究论文给出完整设备提权结论。README 以 shell 启动为例，没有因此证明普通 untrusted_app 可直接通过所有系统调用 gate。 |
 | CVE-2022-20421 | [0xkol/badspin](https://github.com/0xkol/badspin) | Pixel 6：Android 12/2022-05/5.10.66、Android 13/2022-09/5.10.107，完整 root。Samsung S21 Ultra：Android 12/2022-03/5.4.129；S22：Android 12/2022-06/5.10.81，仅内核读写。 | MIT（已读 LICENSE.md；内含 libsepol 等第三方部分须按各自许可证处理） | 公开 C 源码、demo Android app 和论文链接；作者声明支持从 untrusted_app 运行。README 明确非 Pixel 仅内核 R/W、只支持 5.4.x/5.10.x、失败可能崩溃且开机后最初几分钟不稳定。 |
@@ -72,14 +73,13 @@
 
 ## 研究、检测或跟踪仓库（不计入 PoC 仓库覆盖）
 
-下表列出只含 RCA、分析、检测规则、PDF 幻灯片或补丁跟踪页的仓库，不计入主表 PoC 仓库覆盖。其中 `CVE-2021-0399`、`CVE-2021-0920`、`CVE-2021-1048`、`CVE-2023-0266`、`CVE-2023-21255`、`CVE-2024-44987`、`CVE-2026-53366` 仅有此类仓库，暂无已核实 PoC 仓库；`CVE-2018-9568`、`CVE-2019-2215` 在主表另有 PoC/利用仓库。
+下表列出只含 RCA、分析、检测规则、PDF 幻灯片或补丁跟踪页的仓库，不计入主表 PoC 仓库覆盖。其中 `CVE-2021-0399`、`CVE-2021-1048`、`CVE-2023-0266`、`CVE-2023-21255`、`CVE-2024-44987`、`CVE-2026-53366` 仅有此类仓库，暂无已核实 PoC 仓库；`CVE-2018-9568`、`CVE-2019-2215` 在主表另有 PoC/利用仓库。
 
 | CVE | 相关仓库 | 类型与作用 | 许可 | 状态 |
 | --- | --- | --- | --- | --- |
 | CVE-2018-9568 | [Wang Yong / Alibaba Security：From Zero to Root（Zer0Con 2019）](https://github.com/ThomasKing2014/slides/blob/master/2019/Building-universal-Android-rooting-with-a-type-confusion-vulnerability.pdf) | Android WrongZone 研究，讨论 Android 7 及更早、8、9 的不同保护环境；没有可替代具体固件核验的兼容清单。 | 未确认 | 第一手公开研究幻灯片，含漏洞根因与 Android root 研究，不是完整可执行源码发行。QuestEscape README 中旧的根目录/空格文件名链接已失效，已从作者仓库确认当前 2019/ 目录下的准确文件。 |
 | CVE-2019-2215 | [Project Zero：Bad Binder / CVE-2019-2215 RCA](https://github.com/googleprojectzero/0days-in-the-wild/blob/main/0day-RCAs/2019/CVE-2019-2215.md) | Android Binder 生命周期问题及 Pixel 2 Android 10 September 2019 SPL 验证；其他设备清单需依据原始报告逐项核对。 | 未确认 | 原研究者公开根因、补丁、KASAN 与非特权内核任意读写 PoC 引用；RCA 明确分析时没有拿到在野 exploit 样本，不能声称该样本完整公开。 |
 | CVE-2021-0399 | [nipund513/Exploiting-UAF-by-Ret2bpf-in-Android-Kernel-CVE-2021-0399-](https://github.com/nipund513/Exploiting-UAF-by-Ret2bpf-in-Android-Kernel-CVE-2021-0399-) | 设备和内核验证范围未确认。 | 未确认 | 已打开仓库，仅包含 IT20021870.pdf；不是公开 C 源码或可执行 PoC，不得沿用漏洞索引的 exploit 标记认定其完成 Android root。 |
-| CVE-2021-0920 | [googleprojectzero/0days-in-the-wild](https://github.com/googleprojectzero/0days-in-the-wild) | Project Zero 在野漏洞 RCA 仓库（含 CVE-2021-0920） | 待核实 | 仅公开 RCA/研究，无 PoC 代码 |
 | CVE-2021-1048 | [googleprojectzero/0days-in-the-wild](https://github.com/googleprojectzero/0days-in-the-wild) | Project Zero 在野漏洞 RCA 仓库（含 CVE-2021-1048） | 待核实 | 仅公开 RCA/研究，无 PoC 代码 |
 | CVE-2023-0266 | [SeanHeelan/claude_opus_cve_2023_0266](https://github.com/SeanHeelan/claude_opus_cve_2023_0266) | CVE-2023-0266 分析与 LLM 搜索 demo | 未确认 | 研究/分析仓库，不是 exploit PoC |
 | CVE-2023-21255 | [fullwaywang/QlRules](https://github.com/fullwaywang/QlRules) | CVE-2023-21255 CodeQL 检测规则 | 未确认 | 规则/检测仓库，不是 exploit PoC |
