@@ -18,7 +18,7 @@
 - 修改工作流时，按[评估约定](evals/README.md)检查入口选择、辅助技能交接、停止条件和交付结果。
 - 涉及安装、发现、调用或资源路径时，按目标版本核对[客户端差异](docs/skill-clients.md)。将客户端特有的配置与可移植的任务指令分开。
 - 修改技能、文档、评估或分发声明后，运行 `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；这些检查只读取仓库文件或临时测试数据，不连接设备、不下载第三方程序，也不执行漏洞利用代码。
-- 版本管理见[版本管理](docs/versioning.md)：变更技能或分发内容时同步更新 `VERSION` 和 `CHANGELOG.md`，并在 `README.md` 维护当前版本；创建 Git tag 和 GitHub Release 由发布时单独执行。
+- 版本管理见[版本管理](docs/versioning.md)：变更技能或分发内容时同步更新 `VERSION` 和 `CHANGELOG.md`；创建 Git tag 和 GitHub Release 由发布时单独执行。
 - 技能分发以 GitHub 仓库和 [skills CLI](https://github.com/vercel-labs/skills) 为准：保持 `skills/` 单层 `SKILL.md` 布局，每个技能目录包含 `LICENSE` 和 `NOTICE`。CVE 专用技能是只读知识辅助，必须依赖 `android-jailbreak` 主工作流，不能写成独立设备操作入口；公共段落和包文件由 `scripts/render_cve_skills.py` 统一生成或校验。
 
 ### 文档表述

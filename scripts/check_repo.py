@@ -514,11 +514,6 @@ class RepoChecker:
                     self.error(changelog, "changelog is empty")
                 elif version is not None and f"## [v{version}]" not in text:
                     self.error(changelog, f"missing heading for v{version}")
-        readme = self.root / "README.md"
-        if version is not None and readme.is_file():
-            readme_text = self.ctx.read_text(readme)
-            if readme_text is not None and f"v{version}" not in readme_text:
-                self.error(readme, f"does not state current version v{version}")
 
     def check_cve_templates(self) -> None:
         self.errors.extend(render_cve_skills.check(self.root))

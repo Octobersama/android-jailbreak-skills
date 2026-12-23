@@ -348,9 +348,7 @@ class CheckRepoTest(unittest.TestCase):
         self.write("VERSION", "0.2.0\n")
         checker = self.checker()
         checker.check_versioning()
-        joined = "\n".join(checker.errors)
-        self.assertIn("missing heading for v0.2.0", joined)
-        self.assertIn("does not state current version v0.2.0", joined)
+        self.assertIn("missing heading for v0.2.0", "\n".join(checker.errors))
 
     def test_cve_template_check_detects_generated_drift(self) -> None:
         self.write("LICENSE", "LICENSE\n")
