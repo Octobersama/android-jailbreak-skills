@@ -6,6 +6,12 @@
 
 开放规范定义了[技能目录内的格式][spec]。[客户端集成指南][guide]推荐用 `.agents/skills/` 共享技能，各客户端自行决定扫描范围、调用语法和权限。本项目的源码统一放在 [skills/](../skills/README.md) 下。
 
+## 通过 GitHub 与 skills CLI 安装
+
+本仓库支持 [vercel-labs/skills](https://github.com/vercel-labs/skills) 的 `npx skills` 从 GitHub 发现和安装（需要 Node.js 22.20+）。`skills/` 的单层 `<name>/SKILL.md` 布局会被自动识别，无需额外配置；具体安装命令和依赖说明见[技能源码与协作约定](../skills/README.md#通过-github-与-skills-cli-分发)。
+
+安装核心技能后，再按候选追加 CVE 只读辅助技能。`skills` CLI 将选中的技能目录复制或链接到目标客户端的技能目录，每个目录内的 `LICENSE` 与 `NOTICE` 会随技能一起保留；CVE 专用技能不携带主工作流状态机，不能作为独立设备操作入口。
+
 ## 本地发现与调用
 
 | 客户端 | 常用发现位置 | 显式调用 | 隐式调用 |

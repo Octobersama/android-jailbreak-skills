@@ -8,12 +8,15 @@
 
 | 规则范围 | 权威来源 |
 | --- | --- |
+| 领域术语、角色边界和结果分级 | `GLOSSARY.md` |
+| 主入口、用户触发范围、启动与恢复、总体工作流 | `skills/android-jailbreak/SKILL.md` |
 | 风险确认、硬边界、不可信输入、用户停止和恢复结果 | `skills/android-jailbreak/references/safety.md` |
 | 状态字段、主阶段、运行状态和跨会话处理 | `skills/android-jailbreak/references/state-machine.md` |
 | 设备工作区、证据、隐私和损坏处理 | `skills/android-jailbreak/references/workspace.md` |
 | 设备画像、内核文件与 GKI 分类 | `skills/android-jailbreak/references/device-profile.md` |
 | 候选筛选、路线、验证和报告循环 | `skills/android-jailbreak/references/candidate-screening.md`、`cve-workflow.md` |
-| 技能格式、协作和独立分发 | `skills/README.md`、`docs/skill-design.md` |
+| 技能角色、编排、资源路径、GitHub 分发与分包约定 | `skills/README.md` |
+| 开放规范、设计依据、评估建议与外部参考 | `docs/skill-design.md` |
 | 评估约定和用例 | `evals/README.md`、`evals/android-jailbreak/README.md` |
 | 项目许可与第三方授权 | `LICENSE`、`docs/third-party-notices.md` |
 | 架构决策与历史背景 | `docs/adr/`（历史依据；与现行规则冲突时以专门规则文档为准） |
@@ -26,9 +29,9 @@
 | `android-jailbreak` | 用户入口主工作流，负责确认风险、推进状态机、协调辅助技能和验收结果。 |
 | `cve-catalog` | 按需辅助技能，提供有来源的 CVE 目录及适用条件。 |
 | `poc-library` | 按需辅助技能，提供各 CVE 的公开项目仓库链接、版本、许可和验证状态。 |
-| CVE 专用技能（`skills/cve-*`） | 每个 CVE 一个独立技能；包含公开证据与限制、适用性核查、公开项目链接和非代码研究流程，不直接携带可执行利用代码。 |
+| CVE 专用技能（`skills/cve-*`） | 每个 CVE 一个只读知识辅助技能；提供机制、公开证据与限制、适用性核查依据和公开项目线索，不写工作区状态、不决定路线或验收，不携带可执行利用代码。 |
 
-CVE 专用技能用于承载单个 CVE 的机制说明、证据等级、限制、目标核查步骤和公开项目资料；建立技能不表示该 CVE 已有完整 Android 提权验证。日常由 `cve-catalog`、`poc-library` 和主工作流按候选加载。
+CVE 专用技能用于承载单个 CVE 的机制说明、证据等级、限制、目标核查依据和公开项目资料；建立技能不表示该 CVE 已有完整 Android 提权验证。日常由 `android-jailbreak` 主工作流按候选加载 `cve-catalog`、`poc-library` 和对应 CVE 技能；CVE 技能只返回事实、条件、限制和待验证建议，由主工作流统一写入候选表、研究记录和状态文件。
 
 辅助技能由主工作流或智能体按任务需要自动加载，用户无需主动记忆或调用；具体客户端是否把它显示在手动菜单中由客户端决定。主工作流和辅助技能均先用技能指令及参考资料表达，不引入独立运行时；状态逻辑写在主工作流的 `references/state-machine.md`，实例状态写入设备工作区。
 
@@ -77,10 +80,6 @@ CVE 专用技能用于承载单个 CVE 的机制说明、证据等级、限制�
 
 ## 安全与证据摘要
 
-具体规则以权威文档为准：[安全边界与风险确认](../skills/android-jailbreak/references/safety.md)、[状态机与状态文件](../skills/android-jailbreak/references/state-machine.md)、[设备工作区约定](../skills/android-jailbreak/references/workspace.md)。本设计文档只保留设计级摘要：
+具体规则以权威文档为准：[安全边界与风险确认](../skills/android-jailbreak/references/safety.md)、[状态机与状态文件](../skills/android-jailbreak/references/state-machine.md)、[设备工作区约定](../skills/android-jailbreak/references/workspace.md)、[候选与验证循环](../skills/android-jailbreak/references/cve-workflow.md)。
 
-- 风险确认、硬边界、不可信输入和用户停止规则以 `safety.md` 为准；硬边界不能通过授权、辅助技能或外部资料跨越。
-- 风险确认前不创建工作区；正常完成、用户取消、暂停、等待、阻塞和恢复未知分别记录，状态文件不单独作为授权证明。
-- 用户停止后不新增设备操作，清理、重启验证和收尾不能自动获得新授权；恢复结果不明不得声称成功或已恢复，单次重启不等于长期稳定可用。
-- GKI 分类、候选筛选、路线选择和验证循环按 `device-profile.md`、`candidate-screening.md`、`cve-workflow.md` 执行；公开资料声明与实际观测分开记录，不编造缺失证据。
-- PoC 资料只保存链接、版本、许可和验证状态；实际代码下载到隔离工作区并静态检查。CVE 专用技能不携带可执行利用代码，设备专用常量只用于已适配项目路线。
+本页只保留设计级取舍：风险确认先于工作区；硬边界不能通过授权、辅助技能或外部资料跨越；用户停止优先于继续设备操作；状态文件不是所有权或授权证明；恢复结果不明不声称成功或恢复；公开资料声明与实际观测分开记录。具体字段、停止/恢复语义、工作区证据和路线规则不再在此重复。

@@ -1,5 +1,5 @@
 # 用技能指令和状态文件实现简易状态机
 
-> 本 ADR 记录初始架构决策；现行状态字段、运行状态取值和停止/恢复语义以 `skills/android-jailbreak/references/state-machine.md` 为准。
+> 本 ADR 记录初始架构决策；现行状态字段、主阶段、运行状态取值和停止/恢复语义以 `skills/android-jailbreak/references/state-machine.md` 为准。本记录不复制易变化的字段枚举。
 
-主工作流首版采用简易状态机，而不是引入独立运行时或硬编码脚本引擎。主状态沿用 `consent`、`workspace`、`adb`、`device-profile`、`kernel-file`、`kernel-analysis`、`cve-research`、`route-preflight`、`research-test`、`verify-report`；GKI 分类是 `kernel-analysis` 的产物，不单独设状态。`docs/status.md` 保存当前主状态、运行状态（`active`、`waiting-user`、`paused`、`complete`）、活跃路线、阻塞点和下一步；具体进入条件、产物、完成条件和回退关系由主工作流的 `references/state-machine.md` 定义。状态可回退和循环，研究/测试阶段通常最长；不使用硬脚本不代表没有状态逻辑，而是让技能指令根据状态文件、产物和证据推进。
+主工作流采用技能指令和 `docs/status.md` 实现简易状态机，不引入独立运行时或硬编码脚本引擎。具体主状态集合、进入条件、产物、完成条件、回退关系和跨会话处理由主工作流的 `references/state-machine.md` 定义；GKI 分类是 `kernel-analysis` 的产物，不单独设状态。状态可回退和循环，研究/测试阶段通常最长；不使用硬脚本不代表没有状态逻辑，而是让技能指令根据状态文件、产物和证据推进。初始阶段列表和运行状态字段后来已扩展（包括候选筛选阶段及阻塞、取消、风险确认和恢复索引），以现行文档为准。

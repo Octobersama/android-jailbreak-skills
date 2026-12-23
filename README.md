@@ -28,19 +28,37 @@
 ## 环境要求
 
 - 运行技能：支持 Agent Skills 的客户端；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)，不强制绑定某一客户端，也不需要独立运行时。
+- 通过 GitHub 安装技能：使用 [skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
 - 设备阶段：仅在用户授权后使用 ADB/Android SDK Platform-Tools、匹配内核源码或二进制和可恢复测试设备；安装软件或修改 `PATH` 前需取得用户允许。
-- 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 运行 `python3 scripts/check_repo.py`。
+- 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 在 Python 3.10 和 3.13 上运行 `python scripts/check_repo.py` 和单元测试。
+
+## 安装与分发
+
+本仓库可被 [skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
+
+```bash
+npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak --skill cve-catalog --skill poc-library
+```
+
+查看可用技能或按候选追加 CVE 只读辅助技能：
+
+```bash
+npx skills add Octobersama/android-jailbreak-skills --list
+npx skills add Octobersama/android-jailbreak-skills --skill cve-2012-0056
+```
+
+CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不能替代主工作流的状态管理、风险确认或设备测试授权；缺少主工作流安全参考或当前会话授权时只允许只读研究。每个技能目录自带 `LICENSE` 和 `NOTICE`，`skills` CLI 复制单个技能目录时会保留它们；完整说明见[技能源码与协作约定](skills/README.md)。
 
 ## 开发导航
 
 | 要做的事 | 从这里开始 |
 | --- | --- |
-| 查看当前技能的协作约定与扩展方式 | [技能源码与协作约定](skills/README.md) |
+| 查看技能角色、协作约定、GitHub 分发与分包规则 | [技能源码与协作约定](skills/README.md) |
 | 检查是否选对技能、走对分支、交付预期结果 | [评估约定](evals/README.md) |
 | 查看 Android 提权工作流设计 | [工作流设计](docs/workflow-design.md) |
 | 查阅开放规范、职责划分和设计依据 | [设计与评估建议](docs/skill-design.md) |
 | 查看各 Agent Skills 客户端（OMP、Claude Code、Codex 等）的发现与调用差异 | [客户端适配与验收](docs/skill-clients.md) |
-| 运行技能声明、链接、评估和敏感信息静态检查 | `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
+| 运行技能声明、链接、评估和已知凭据签名扫描 | `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
 
 ## 许可
 
