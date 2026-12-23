@@ -44,5 +44,7 @@ SOFTWARE.
 ## Android Jailbreak Skills logo
 
 - 文件：[assets/logo.svg](../assets/logo.svg)（原样保留）与 [assets/logo.png](../assets/logo.png)（由 SVG 渲染的圆形透明版本）。
-- 来源：[Google Material Symbols Rounded](https://github.com/google/material-design-icons/tree/master/symbols/web) 的 `adb`、`tag` 图标及 Android robot；本项目对图形进行组合、缩放、配色调整，并生成圆形 PNG 裁切版本。原 SVG 未修改。
-- 许可：Material Symbols 以 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 提供，完整许可文本保留在 `assets/logo.svg` 的 `<metadata>` 中；Android robot 来自 Google，并按 [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/) 使用。再分发 logo 时请保留本声明及 `assets/logo.svg` 内的许可文本。
+- Google Material Symbols 来源：[Google Material Symbols Rounded](https://github.com/google/material-design-icons/tree/master/symbols/web) 的 `adb`、`tag` 图标；本项目对图形进行组合、缩放和配色调整，并生成圆形 PNG 裁切版本。原 SVG 未修改。
+- Material Symbols 许可：以 [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) 提供，完整许可文本保留在 `assets/logo.svg` 的 `<metadata>` 中。
+- Android robot：图形由 Google 创作并按 [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/) 共享/使用；相关署名与许可文本保留在 `assets/logo.svg` 的 `<metadata>` 中。
+- 再分发 logo 时请保留本声明及 `assets/logo.svg` 内的许可文本。

@@ -35,7 +35,7 @@
 把下面的提示词复制给自己的 Agent：
 
 ```text
-请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装本仓库的 Skills；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
+请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装 android-jailbreak、cve-catalog、poc-library 核心技能，并按需追加 cve-* 只读辅助技能；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
 ```
 
 #### 使用 Skills CLI 手动安装
@@ -105,10 +105,11 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 - [vercel-labs/skills](https://github.com/vercel-labs/skills)：通过 GitHub 发现和安装技能的 CLI。
 - [mattpocock/skills](https://github.com/mattpocock/skills)：工程技能配置模板与技能组织参考。
 - [EthicalSource/hippocratic-license-3](https://github.com/EthicalSource/hippocratic-license-3)：Hippocratic License 3.0 文本与模块化许可证参考。
-- [Google Material Symbols](https://github.com/google/material-design-icons)：README logo 中使用的 `adb`、`tag` 图标及 Android robot 来源；具体许可见[第三方许可声明](docs/third-party-notices.md)。
+- [Google Material Symbols](https://github.com/google/material-design-icons)：README logo 中使用的 `adb`、`tag` 图标来源（Apache License 2.0）。
+- [Android robot](https://creativecommons.org/licenses/by/3.0/)：README logo 中的 Android robot 图形源自 Google，按 CC BY 3.0 署名使用。
 - [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)：OMP 技能发现与客户端行为参考。
 - [JingMatrix/pixel-ksu-root](https://github.com/JingMatrix/pixel-ksu-root)：公开 Android 内核漏洞研究资料参考。
-- [LINUX DO 社区](https://linux.do)：项目推广。
+- [LINUX DO 社区](https://linux.do)：社区交流与项目推广。
 
 ## 许可
 
