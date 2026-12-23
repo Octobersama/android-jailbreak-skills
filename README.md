@@ -8,11 +8,9 @@
 [![GitHub License](https://img.shields.io/badge/License-HL3--LAW--MEDIA--MIL--SV-143A81?style=flat)](https://github.com/Octobersama/android-jailbreak-skills/blob/main/LICENSE)
 </div>
 
-当前版本：v0.1.0（见 [变更日志](CHANGELOG.md)）。
-
 面向 Android 任务的 Agent Skills 研究、开发与分发仓库。用户从主工作流入口描述目标，智能体按需加载知识辅助和 CVE 专用技能，并在设备工作区记录状态、证据和结果。本仓库聚焦 Android 临时 root 研究与测试工作流，不是一键 root 工具、通用漏洞利用包或已审核的 PoC 分发仓；技能保存工作流程、核查规则和公开资料索引，不携带可执行利用代码或二进制。
 
-已提供以下技能：
+提供以下技能：
 
 | 技能 | 作用 |
 | --- | --- |
@@ -23,8 +21,8 @@
 
 ## 环境要求
 
-- 运行技能：支持 Agent Skills 的客户端；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)，不强制绑定某一客户端，也不需要独立运行时。
-- 通过 GitHub 安装技能：使用 [skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
+- 运行技能：支持 Skills 的Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
+- 通过 GitHub 安装技能：使用 [Skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
 - 设备阶段：仅在用户授权后使用 ADB/Android SDK Platform-Tools、匹配内核源码或二进制和可恢复测试设备；安装软件或修改 `PATH` 前需取得用户允许。
 - 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 在 Python 3.10 和 3.13 上运行 `python scripts/check_repo.py` 和单元测试。
 
@@ -35,12 +33,12 @@
 把下面的提示词复制给自己的 Agent：
 
 ```text
-请阅读 https://github.com/Octobersama/android-jailbreak-skills 的 README.md、skills/README.md 和 docs/skill-clients.md，先确认当前客户端的用户级技能安装路径，再为本机当前 Agent 安装 android-jailbreak、cve-catalog、poc-library 核心技能，并按需要追加 cve-* 只读辅助技能。完成安装并校验技能可被发现；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
+请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装此Skills；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
 ```
 
-### 使用 skills CLI 手动安装
+### 使用 Skills CLI 手动安装
 
-本仓库可被 [skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
+本仓库可被 [Skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
 
 ```bash
 npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak --skill cve-catalog --skill poc-library
@@ -67,6 +65,16 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 | 查看各 Agent Skills 客户端（OMP、Claude Code、Codex 等）的发现与调用差异 | [客户端适配与验收](docs/skill-clients.md) |
 | 运行技能声明、链接、评估和已知凭据签名扫描 | `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
 
+## 免责声明
+
+- 本项目仅供安全研究、技术学习及经合法授权的 Android 设备安全测试使用。使用者应确保对目标设备拥有合法的操作权限，并遵守适用的法律法规。
+
+- 本项目涉及漏洞利用、权限提升及系统运行状态修改等高风险操作，可能导致设备异常、数据丢失、系统损坏、设备永久变砖或保修失效。请在使用前充分了解相关风险，并做好数据备份及设备恢复准备。
+
+- 本项目按现状（AS IS）提供，不对其安全性、准确性、稳定性、适用性或操作结果作出任何明示或默示的保证。使用者应自行承担使用本项目所产生的风险及后果。在适用法律允许的最大范围内，项目作者、维护者及贡献者不承担因使用、误用或无法使用本项目而产生的任何责任。
+
+本免责声明不影响项目许可证所授予的权利与规定的义务。
+
 ## 鸣谢
 
 以下项目对本项目的技能规范、分发、许可、客户端适配和公开研究参考提供了帮助：
@@ -78,6 +86,7 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
 - [Google Material Symbols](https://github.com/google/material-design-icons)：README logo 中使用的 `adb`、`tag` 图标及 Android robot 来源；具体许可见[第三方许可声明](docs/third-party-notices.md)。
 - [can1357/oh-my-pi](https://github.com/can1357/oh-my-pi)：OMP 技能发现与客户端行为参考。
 - [JingMatrix/pixel-ksu-root](https://github.com/JingMatrix/pixel-ksu-root)：公开 Android 内核漏洞研究资料参考。
+- [LINUX DO社区](https://linux.do)：项目推广。
 
 ## 许可
 
