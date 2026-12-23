@@ -59,24 +59,33 @@ CVE 专用技能用于承载单个 CVE 的机制说明、证据等级、限制�
 
 ## 设备工作区
 
+当前没有自动初始化脚本；风险确认和工作区路径确认后，由主工作流按 `skills/android-jailbreak/references/workspace.md` 的指令手工创建最小骨架，再按研究进展建立可选目录：
+
 ```text
 <device-workspace>/
 ├── AGENTS.md
 ├── README.md
+├── .gitignore
+├── .gitattributes            # 可选：跨平台换行约定
 ├── docs/
 │   ├── status.md
 │   ├── device-profile.md
 │   ├── cve-candidates.md
 │   ├── research-log.md
-│   └── report.md
-├── evidence/
-├── scripts/
-├── profiles/
-├── references/    # 默认忽略：公开 PoC、源码快照
-└── artifacts/     # 默认忽略：OTA、镜像、大日志、构建产物
+│   ├── route-checklist.md    # 可选：阶段门与证据链接
+│   ├── route-summary.md      # 可选：当前链路/死路摘要
+│   ├── evidence-index.md     # 可选：证据摘录与原始日志映射
+│   ├── report.md
+│   └── analysis/             # 可选：反汇编/符号/BTF 摘要
+├── research/<cve-id>/        # 可选：按 CVE 隔离笔记和本地探针
+├── evidence/                 # 跟踪：脱敏证据摘录
+├── scripts/{host,device}/    # 可选：主机侧与设备侧脚本
+├── profiles/<device-slug>/   # 可选：适配项目的符号/结构体常量
+├── references/               # 默认忽略：公开 PoC、源码快照
+└── artifacts/                # 默认忽略：OTA、镜像、大日志、构建产物
 ```
 
-工作区 Git 跟踪约定文档、人工筛选并脱敏后的证据和状态索引；序列号只用于本地命令和未跟踪信息，不在提交文档中记录。原始日志和敏感信息保存在未跟踪目录；`docs/research-log.md` 记录每次假设、修改/命令、预期、实际证据和下一步，单文件尽量不超过 1000 行，超出时建立独立摘要、按时间或路线拆分，并保留对原始证据的引用，不删除或覆盖原始材料。
+工作区 Git 跟踪核心文档、人工筛选并脱敏后的证据和状态索引；`AGENTS.md` 与 `README.md` 保留简短目标快照和运行入口，详细事实以 `docs/device-profile.md` 为准。序列号只用于本地命令和未跟踪信息，不在提交文档中记录。原始日志和敏感信息保存在未跟踪目录；`docs/research-log.md` 记录每次假设、修改/命令、预期、实际证据和下一步，单文件尽量不超过 1000 行，超出时建立独立摘要、按时间或路线拆分，并保留对原始证据的引用，不删除或覆盖原始材料。`.gitignore` 的推荐二进制/产物规则见设备工作区约定。
 
 ## 安全与证据摘要
 

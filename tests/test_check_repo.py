@@ -358,6 +358,11 @@ class CheckRepoTest(unittest.TestCase):
         self.assertEqual(check_repo.render_cve_skills.write(self.root), 0)
         self.assertEqual(check_repo.render_cve_skills.check(self.root), [])
 
+        skill_license = self.root / "skills/cve-2020-0001/LICENSE"
+        skill_license.write_bytes(b"LICENSE\r\n")
+        self.assertEqual(check_repo.render_cve_skills.check(self.root), [])
+        skill_license.write_bytes(b"LICENSE\n")
+
         notice = self.root / "skills/cve-2020-0001/NOTICE"
         notice.unlink()
         self.assertIn(
