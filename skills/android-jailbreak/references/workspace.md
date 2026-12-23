@@ -84,7 +84,18 @@ app.png
 - `docs/device-profile.md`：设备型号、构建、Android/内核版本、配置、SELinux、来源命令和仍未知项。
 - `docs/cve-candidates.md`：目标筛选依据、`已排除`、`needs-info`、`reserve` 记录、主候选和有限备选。
 - `docs/research-log.md`：研究/测试循环记录与原始证据的引用。每项至少写明：时间/阶段、假设、修改或命令、预期、实际证据路径或摘要、结果（可达/提权成功/失败/恢复情况）、失败/panic/重启含义和下一步；单文件尽量不超过 1000 行，超出时建立独立摘要、按时间或路线拆分，并保留对原始证据的引用，不删除或覆盖原始材料。
-- `docs/route-checklist.md`（可选）：按阶段门记录证据和阻塞，例如 P0 目标 build/内核/OTA 身份与哈希、P1 静态适用性与可达性、P2 原语/回收、P3 临时提权、P4 清理/恢复；每项链接到对应证据。它帮助避免跳过前提或把“可达”误记为“提权成功”。
+- `docs/route-checklist.md`（可选，选定具体 CVE/路线后再建立）：按阶段门记录摘要、证据链接和阻塞；命令、完整时间线和原始输出仍写入 `docs/research-log.md` / 未跟踪原始文件。可参考以下最小表头：
+
+  | gate | status | evidence | blocker/next action |
+  | --- | --- | --- | --- |
+  | build identity | done / pending | `docs/device-profile.md` 或 `docs/evidence-index.md` 条目 | 缺失构建/内核哈希时先补证 |
+  | static applicability | done / pending | 内核源码/二进制、补丁/配置核查记录 | 未确认修复状态或路径时不宣称可利用 |
+  | reachability | done / pending | 只读探测/触发证据引用 | 需要最小预检或补充目标信息 |
+  | primitive / reclaim | done / pending | 原语观测、受限读回或回收证据 | 未证明前标为未知，不当作完整提权 |
+  | temporary-root proof | done / pending | 声明范围内新 shell `uid=0` 实测证据 | 缺范围、清理或 SELinux 记录时保持 pending |
+  | cleanup / recovery | done / pending | 清理记录、重启后只读状态检查 | 恢复不明写 `unknown`，不得声称稳定可用 |
+
+  示例只表达阶段门 schema，不代表目标设备已有结论；不要将某个参考仓库的特定状态或设备专用常量写成通用事实。
 - `docs/route-summary.md`（可选）：当前最佳链路的简明结论、已验证事实、适用偏移/常量（限定在已适配项目路线）、已证伪死路和下一步；`docs/report.md` 仍是最终交付报告。
 - `docs/evidence-index.md`（可选）：跟踪证据摘要与原始日志的映射，至少记录采集时间、来源命令、原始文件路径、哈希/校验结果、脱敏范围和仍未知项。原始日志、完整序列号和原始第三方材料仍放未跟踪目录。
 - `docs/report.md`：最终结果分级、证据链接、失败或搁置路线、清理和恢复记录；用户停止时只写已有证据和未完成项。
