@@ -14,12 +14,12 @@
 
 ## 开发本项目的技能
 
-- 新增或拆分技能时，按[源码与协作约定](skills/README.md)区分面向用户的工作流入口和智能体按需使用的辅助技能。格式以 [Agent Skills 开放规范](https://agentskills.io/specification.md)为准。设计取舍见[设计与评估建议](docs/skill-design.md)。
-- 修改工作流时，按[评估约定](evals/README.md)检查入口选择、辅助技能交接、停止条件和交付结果。
+- 新增或拆分技能时，按[源码与协作约定](skills/README.md)区分面向用户的工作流入口和随主技能内置的只读知识资源。格式以 [Agent Skills 开放规范](https://agentskills.io/specification.md)为准。设计取舍见[设计与评估建议](docs/skill-design.md)。
+- 修改工作流时，按[评估约定](evals/README.md)检查入口选择、内置知识资源交接、停止条件和交付结果。
 - 涉及安装、发现、调用或资源路径时，按目标版本核对[客户端差异](docs/skill-clients.md)。将客户端特有的配置与可移植的任务指令分开。
 - 修改技能、文档、评估或分发声明后，运行 `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；这些检查只读取仓库文件或临时测试数据，不连接设备、不下载第三方程序，也不执行漏洞利用代码。
 - 版本管理见[版本管理](docs/versioning.md)：变更技能或分发内容时同步更新 `VERSION` 和 `CHANGELOG.md`；创建 Git tag 和 GitHub Release 由发布时单独执行。
-- 技能分发以 GitHub 仓库和 [skills CLI](https://github.com/vercel-labs/skills) 为准：保持 `skills/` 单层 `SKILL.md` 布局，每个技能目录包含 `LICENSE` 和 `NOTICE`。CVE 专用技能是只读知识辅助，必须依赖 `android-jailbreak` 主工作流，不能写成独立设备操作入口；公共段落和包文件由 `scripts/render_cve_skills.py` 统一生成或校验。
+- 技能分发遵循 Agent Skills 开放规范：仓库只对外提供一个顶层技能 `android-jailbreak`（`skills/android-jailbreak/SKILL.md`），`skills/` 下不出现其他技能目录或嵌套 `SKILL.md`。只读知识包内置在 `skills/android-jailbreak/references/knowledge/` 下，入口是普通 Markdown `GUIDE.md`，随主技能目录一起分发，不注册为客户端独立技能；主技能目录与每个内置知识包目录保留 `LICENSE` 和 `NOTICE`。推荐使用 [skills CLI](https://github.com/vercel-labs/skills) 安装，也支持手动复制完整技能目录和其他符合规范的安装方式；不要将某一 CLI 的实现行为写成唯一安装方式。CVE 知识包是只读知识辅助，必须依赖 `android-jailbreak` 主工作流，不能写成独立设备操作入口；公共模板和包文件由 `scripts/render_cve_skills.py` 统一生成或校验，知识包覆盖集合由 `scripts/check_repo.py` 按 `cve-catalog/references/catalog.md` 的覆盖规则推导，不硬编码包数量。分发行为变更时提供旧版本迁移说明，明确如何识别并安全清理旧入口。
 
 ### 文档表述
 

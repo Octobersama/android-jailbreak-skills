@@ -8,21 +8,28 @@
 [![GitHub License](https://img.shields.io/badge/License-HL3--LAW--MEDIA--MIL--SV-143A81?style=flat)](https://github.com/Octobersama/android-jailbreak-skills/blob/main/LICENSE)
 </div>
 
-面向 Android 任务的 Agent Skills 研究、开发与分发仓库。用户从主工作流入口描述目标，智能体按需加载知识辅助和 CVE 专用技能，并在设备工作区记录状态、证据和结果。本仓库聚焦 Android 临时 root 研究与测试工作流，不是一键 root 工具、通用漏洞利用包或已审核的 PoC 分发仓；技能保存工作流程、核查规则和公开资料索引，不携带可执行利用代码或二进制。
+面向 Android 任务的 Agent Skills 研究、开发与分发仓库。仓库只提供一个可安装的顶层技能 `android-jailbreak`，其只读知识资源以普通 Markdown 文档随技能目录一起分发，由主工作流按当前阶段渐进式读取。本仓库聚焦 Android 临时 root 研究与测试工作流，不是一键 root 工具、通用漏洞利用包或已审核的 PoC 分发仓；技能保存工作流程、核查规则和公开资料索引，不携带可执行利用代码或二进制。
 
-提供以下技能：
+## 技能与知识资源
+
+仓库只对外提供一个可发现、可安装、可调用的技能：
 
 | 技能 | 作用 |
 | --- | --- |
-| [`android-jailbreak`](skills/android-jailbreak/SKILL.md) | 主工作流：风险确认、状态机、设备画像、内核文件、GKI 分类、CVE 研究、反复测试和报告 |
-| [`cve-catalog`](skills/cve-catalog/SKILL.md) | 按需辅助技能：有来源的 CVE 种子目录 |
-| [`poc-library`](skills/poc-library/SKILL.md) | 按需辅助技能：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
-| CVE 专用技能（`skills/cve-*`） | 按 CVE 编号维护的只读辅助技能；必须配合主工作流使用，不独立执行设备流程；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按候选加载 |
+| [`android-jailbreak`](skills/android-jailbreak/SKILL.md) | 主工作流与唯一入口：风险确认、状态机、设备画像、内核文件、GKI 分类、CVE 研究、反复测试和报告 |
+
+以下只读知识包内置在 `skills/android-jailbreak/references/knowledge/` 下，随主技能目录一起分发，**不单独安装，也不注册为客户端独立技能**。各包入口是普通 Markdown 文档 `GUIDE.md`，不是 `SKILL.md`：
+
+| 内置知识包 | 位置 | 入口与作用 |
+| --- | --- | --- |
+| `poc-library` | `skills/android-jailbreak/references/knowledge/poc-library/` | [`GUIDE.md`](skills/android-jailbreak/references/knowledge/poc-library/GUIDE.md)：公开 PoC/研究仓库链接、版本、许可和验证状态索引 |
+| `cve-catalog` | `skills/android-jailbreak/references/knowledge/cve-catalog/` | [`GUIDE.md`](skills/android-jailbreak/references/knowledge/cve-catalog/GUIDE.md)：有来源的 CVE 种子目录及内置 CVE 知识包对应关系 |
+| CVE 专用知识包（`cve-*`） | `skills/android-jailbreak/references/knowledge/cve-*/` | 按 CVE 编号维护的 `GUIDE.md`；覆盖目录中的一级、二级及 2026 年 CVE，由主工作流按 `cve-catalog` 匹配结果按需读取，不独立执行设备流程 |
 
 ## 环境要求
 
-- 运行技能：需要支持 Agent Skills 的客户端或 Harness；安装、发现和调用方式见[客户端适配与验收](docs/skill-clients.md)。
-- 通过 GitHub 安装技能：使用 [Skills CLI](https://github.com/vercel-labs/skills)（`npx skills`）时需要 Node.js 22.20+；也可按各客户端文档手动安装 `skills/` 下的目录。
+- 运行技能：需要支持 Agent Skills 的客户端或 Harness；客户端差异见[客户端适配与验收](docs/skill-clients.md)。
+- 安装方式：推荐使用 [Skills CLI](https://github.com/vercel-labs/skills) 的 `npx skills` 安装 `android-jailbreak`（需要 Node.js 22.20+）；也可以遵循 Agent Skills 开放规范手动复制完整的 `skills/android-jailbreak/` 目录，或使用其他符合规范的安装器。不要单独安装任何内置知识包。
 - 设备阶段：仅在用户授权后使用 ADB/Android SDK Platform-Tools、匹配内核源码或二进制和可恢复测试设备；安装软件或修改 `PATH` 前需取得用户允许。
 - 仓库静态检查：Python 3.10+ 和标准库即可；检查不访问设备、不下载第三方程序、不执行漏洞利用代码。GitHub Actions 在 Python 3.10 和 3.13 上运行 `python scripts/check_repo.py` 和单元测试。
 
@@ -30,30 +37,43 @@
 
 ### 安装 Skills
 
+只安装 `android-jailbreak` 这一个技能。`poc-library`、`cve-catalog` 和所有内置 CVE 知识包都在它的 `references/knowledge/` 目录里，随技能目录一起分发，不需要也无法单独安装。
+
 #### 使用 Agent（推荐）
 
 把下面的提示词复制给自己的 Agent：
 
 ```text
-请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为本机当前 Agent 安装 android-jailbreak、cve-catalog、poc-library 核心技能，并按需追加 cve-* 只读辅助技能；本任务只做安装与验证，不要修改本仓库，也不要调用 ADB 或执行任何设备操作。
+请阅读 https://github.com/Octobersama/android-jailbreak-skills 相关文档，为当前 Agent 安装 android-jailbreak 这一个技能：优先使用 npx skills，或按 Agent Skills 开放规范完整复制 skills/android-jailbreak/ 目录；确认安装后的目录包含 SKILL.md、references/（含 references/knowledge/ 内的 poc-library、cve-catalog 及内置 CVE 知识包）、LICENSE 和 NOTICE。不要单独安装或复制 knowledge 下的包，也不要修改本仓库；本任务不调用 ADB 或执行任何设备操作。
 ```
 
-#### 使用 Skills CLI 手动安装
+#### 使用 Skills CLI
 
-本仓库可被 [Skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，技能位于 `skills/<name>/SKILL.md`。安装主工作流和核心辅助技能：
-
-```bash
-npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak --skill cve-catalog --skill poc-library
-```
-
-查看可用技能或按候选追加 CVE 只读辅助技能：
+本仓库可被 [Skills CLI](https://github.com/vercel-labs/skills) 从 GitHub 直接发现，顶层技能目录 `skills/` 下只有 `android-jailbreak`：
 
 ```bash
+# 查看仓库可发现的技能（只应列出 android-jailbreak）
 npx skills add Octobersama/android-jailbreak-skills --list
-npx skills add Octobersama/android-jailbreak-skills --skill cve-2012-0056
+
+# 安装唯一主技能，内部知识资源随整个目录一并安装
+npx skills add Octobersama/android-jailbreak-skills --skill android-jailbreak
 ```
 
-CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不能替代主工作流的状态管理、风险确认或设备测试授权；缺少主工作流安全参考或当前会话授权时只允许只读研究。每个技能目录自带 `LICENSE` 和 `NOTICE`，`skills` CLI 复制单个技能目录时会保留它们；完整说明见[技能源码与协作约定](skills/README.md)。
+可按 [Skills CLI](https://github.com/vercel-labs/skills) 文档追加 `-g`（全局安装）、`-a <agent>`（指定客户端）或 `--copy`（复制代替链接）。安装时 CLI 会复制或链接整个 `android-jailbreak/` 目录，包括 `SKILL.md`、`references/`（含 `references/knowledge/`）、`LICENSE`、`NOTICE` 及各知识包自带的许可证文件。内部知识包使用 `GUIDE.md` 和普通 `references/` 文档，不是客户端可发现的独立技能。
+
+#### 手动安装与其他安装方式
+
+不使用 Skills CLI 时，可以按 [Agent Skills 开放规范](https://agentskills.io/specification.md) 手动安装，或使用其他符合规范的安装器：
+
+1. 把整个 `skills/android-jailbreak/` 目录复制到当前客户端使用的技能目录，例如客户端要求的 `.agents/skills/android-jailbreak/` 或 `.claude/skills/android-jailbreak/`。不要只复制 `SKILL.md`，也不要拆出 `references/knowledge/` 下的包单独安装。
+2. 保持相对目录结构不变，确认复制结果包含 `SKILL.md`、`LICENSE`、`NOTICE`、`references/` 及其 `references/knowledge/` 下所有 `GUIDE.md`、参考文件和每个知识包的 `LICENSE`/`NOTICE`。
+3. 按[客户端适配与验收](docs/skill-clients.md)确认当前客户端能发现 `android-jailbreak`，且从其他工作目录运行时可读取技能内的相对路径资源。
+
+内置知识包不能替代主工作流的状态管理、风险确认或设备测试授权；缺少主工作流安全参考或当前会话授权时只允许只读研究。
+
+### 从 v0.1.x 迁移
+
+v0.1.x 曾将 `cve-catalog`、`poc-library` 和 `cve-*` 作为独立顶层技能分发。升级时只需安装新的 `android-jailbreak`，然后按[旧版本迁移说明](docs/migration-v0.2.md)核实并清理此前由本仓库安装、残留在客户端技能目录中的旧辅助技能。不要按目录名通配删除其他项目、用户自定义技能或无法确认来源的文件。
 
 ### 使用
 
@@ -77,15 +97,18 @@ CVE 专用技能只作为 `android-jailbreak` 的只读知识辅助分发，不�
    /skill:android-jailbreak 目标设备为<序列号>
    ```
 
+运行时只加载 `android-jailbreak` 一个技能。内置知识资源由主工作流按当前阶段按需读取：核对现成项目或 PoC 线索时读取 `references/knowledge/poc-library/GUIDE.md`；取得设备画像与内核事实后读取 `references/knowledge/cve-catalog/GUIDE.md` 筛选相关条目；只为短名单或重点候选读取对应的 `references/knowledge/cve-<编号>/GUIDE.md`。不在主技能启动时批量加载全部索引或知识包。
+
 ## 开发导航
 
 | 要做的事 | 从这里开始 |
 | --- | --- |
-| 查看技能角色、协作约定、GitHub 分发与分包规则 | [技能源码与协作约定](skills/README.md) |
+| 查看技能角色、资源路径、GitHub 分发与协作规则 | [技能源码与协作约定](skills/README.md) |
 | 检查是否选对技能、走对分支、交付预期结果 | [评估约定](evals/README.md) |
 | 查看 Android 提权工作流设计 | [工作流设计](docs/workflow-design.md) |
 | 查看版本号、变更日志与发布约定 | [版本管理](docs/versioning.md) |
 | 查阅开放规范、职责划分和设计依据 | [设计与评估建议](docs/skill-design.md) |
+| 查看从 v0.1.x 升级的检查和清理步骤 | [旧版本迁移说明](docs/migration-v0.2.md) |
 | 查看各 Agent Skills 客户端（OMP、Claude Code、Codex 等）的发现与调用差异 | [客户端适配与验收](docs/skill-clients.md) |
 | 运行技能声明、链接、评估和已知凭据签名扫描 | `python3 scripts/check_repo.py` 和 `python3 -m unittest discover -s tests -v`；CI 配置见 [static-checks.yml](.github/workflows/static-checks.yml) |
 
