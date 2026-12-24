@@ -35,6 +35,20 @@ class CheckRepoTest(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
         return path
 
+    def tree_snapshot(self) -> tuple[set[str], dict[str, bytes]]:
+        entries: set[str] = set()
+        contents: dict[str, bytes] = {}
+        for path in sorted(self.root.rglob("*")):
+            relative = path.relative_to(self.root).as_posix()
+            if path.is_symlink():
+                entries.add(relative)
+            elif path.is_file():
+                entries.add(relative)
+                contents[relative] = path.read_bytes()
+            elif path.is_dir():
+                entries.add(relative + "/")
+        return entries, contents
+
     def checker(self) -> "check_repo.RepoChecker":
         return check_repo.RepoChecker(self.root)
 
@@ -223,6 +237,43 @@ class CheckRepoTest(unittest.TestCase):
             "__pycache__/SKILL.md",
         ):
             self.write(relative, self.skill_text("excluded"))
+        checker = self.checker()
+        count, skills = checker.check_skills()
+        self.assertEqual(count, 1)
+        self.assertEqual(set(skills), {"android-jailbreak"})
+        self.assertEqual(checker.errors, [])
+
+    def test_unique_skill_entry_rejects_visible_aliases_to_excluded_targets(self) -> None:
+        self.make_aux_skills()
+        hidden_skill = self.write(
+            ".scratch/private/SKILL.md", self.skill_text("hidden")
+        )
+        for link_name in ("SKILL.md", "skill.md"):
+            with self.subTest(link_name=link_name):
+                link = self.root / link_name
+                try:
+                    os.symlink(hidden_skill, link)
+                except (OSError, NotImplementedError):
+                    self.skipTest("file symlink creation is not available in this environment")
+                checker = self.checker()
+                checker.check_skills()
+                self.assertIn("extra SKILL.md entry", "\n".join(checker.errors))
+                link.unlink()
+
+        alias_dir = self.root / "visible-alias"
+        try:
+            os.symlink(
+                self.root / ".scratch/private",
+                alias_dir,
+                target_is_directory=True,
+            )
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlink creation is not available in this environment")
+        checker = self.checker()
+        checker.check_skills()
+        self.assertIn("extra SKILL.md entry", "\n".join(checker.errors))
+        alias_dir.unlink()
+
         checker = self.checker()
         count, skills = checker.check_skills()
         self.assertEqual(count, 1)
@@ -452,24 +503,73 @@ class CheckRepoTest(unittest.TestCase):
         self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
         self.assertEqual(outside_file.read_bytes(), b"UNTOUCHED")
 
-    def test_render_rejects_internal_target_symlink_without_overwriting(self) -> None:
+    def test_render_rejects_internal_target_symlinks_without_writing(self) -> None:
         self.make_aux_skills()
         self.write("LICENSE", "LICENSE\n")
-        safety = self.root / "skills/android-jailbreak/references/safety.md"
-        safety_before = safety.read_bytes()
-        target = self.root / "skills/android-jailbreak/LICENSE"
+        main_dir = "skills/android-jailbreak"
+        cve_dir = f"{KNOWLEDGE}/cve-2020-0001"
+        cases = [
+            (f"{main_dir}/LICENSE", f"{main_dir}/references/safety.md"),
+            (f"{main_dir}/NOTICE", f"{main_dir}/references/safety.md"),
+            (
+                f"{KNOWLEDGE}/poc-library/LICENSE",
+                f"{KNOWLEDGE}/poc-library/references/projects.md",
+            ),
+            (
+                f"{KNOWLEDGE}/poc-library/NOTICE",
+                f"{KNOWLEDGE}/poc-library/references/projects.md",
+            ),
+            (f"{cve_dir}/GUIDE.md", f"{cve_dir}/references/process.md"),
+            (
+                f"{cve_dir}/references/process.md",
+                f"{cve_dir}/references/adapted-projects.md",
+            ),
+            (
+                f"{cve_dir}/references/adapted-projects.md",
+                f"{cve_dir}/references/process.md",
+            ),
+        ]
+        for relative, target_relative in cases:
+            with self.subTest(relative=relative):
+                target = self.root / relative
+                original = target.read_bytes() if target.exists() else None
+                target.unlink(missing_ok=True)
+                try:
+                    os.symlink(self.root / target_relative, target)
+                except (OSError, NotImplementedError):
+                    self.skipTest("file symlink creation is not available in this environment")
+                entries_before, contents_before = self.tree_snapshot()
+                errors = check_repo.render_cve_skills.check(self.root)
+                self.assertIn(
+                    "generated target must not be or traverse a symbolic link",
+                    "\n".join(errors),
+                )
+                self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+                self.assertEqual(self.tree_snapshot(), (entries_before, contents_before))
+                self.assertTrue(target.is_symlink())
+                target.unlink()
+                if original is not None:
+                    target.write_bytes(original)
+
+    def test_render_rejects_internal_directory_symlink_without_writing(self) -> None:
+        self.make_aux_skills()
+        self.write("LICENSE", "LICENSE\n")
+        base = self.root / KNOWLEDGE / "cve-2020-0001"
+        actual_references = base / "actual-references"
+        references = base / "references"
+        references.rename(actual_references)
         try:
-            os.symlink(safety, target)
+            os.symlink(actual_references, references, target_is_directory=True)
         except (OSError, NotImplementedError):
-            self.skipTest("file symlink creation is not available in this environment")
+            self.skipTest("directory symlink creation is not available in this environment")
+        entries_before, contents_before = self.tree_snapshot()
         errors = check_repo.render_cve_skills.check(self.root)
         self.assertIn(
             "generated target must not be or traverse a symbolic link",
             "\n".join(errors),
         )
         self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
-        self.assertEqual(safety.read_bytes(), safety_before)
-        self.assertTrue(target.is_symlink())
+        self.assertEqual(self.tree_snapshot(), (entries_before, contents_before))
 
     def test_render_rejects_symlinked_main_skill_root_outside_repo(self) -> None:
         self.write("LICENSE", "LICENSE\n")

@@ -205,16 +205,14 @@ class RepoChecker:
                 except (OSError, RuntimeError, ValueError) as exc:
                     self.error(entry, f"broken or unresolved symbolic link: {exc}")
                     continue
+                # Exclusions apply to visible directory names, not to resolved
+                # symlink targets; otherwise a visible entry could hide behind
+                # an excluded directory's real path.
                 if not self.ctx.is_resolved_within(resolved, root_resolved):
                     if entry.is_dir():
                         self.error(entry, "directory resolves outside repository")
                     else:
                         self.error(entry, "file resolves outside repository")
-                    continue
-                if any(
-                    part in SKIP_PARTS
-                    for part in resolved.relative_to(root_resolved).parts
-                ):
                     continue
                 try:
                     is_dir = entry.is_dir()

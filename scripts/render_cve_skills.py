@@ -502,13 +502,12 @@ def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
     )
 
     main_targets: dict[str, Path] = {}
+    target_checks: list[tuple[Path, Path, str]] = []
     if main_resolved is not None:
         for key, filename in (("license", "LICENSE"), ("notice", "NOTICE")):
             target = main_skill / filename
-            if validate_target(
-                root, target, main_resolved, "skill directory", errors
-            ):
-                main_targets[key] = target
+            main_targets[key] = target
+            target_checks.append((target, main_resolved, "skill directory"))
 
     packages: list[dict[str, object]] = []
     if knowledge_resolved is not None:
@@ -555,10 +554,10 @@ def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
             targets: dict[str, Path] = {}
             for key, filename in (("license", "LICENSE"), ("notice", "NOTICE")):
                 target = entry / filename
-                if validate_target(
-                    root, target, package_resolved, "knowledge package directory", errors
-                ):
-                    targets[key] = target
+                targets[key] = target
+                target_checks.append(
+                    (target, package_resolved, "knowledge package directory")
+                )
             package["targets"] = targets
             if CVE_RE.fullmatch(entry.name):
                 sources = {
@@ -566,19 +565,33 @@ def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
                     "process": entry / "references" / "process.md",
                     "adapted": entry / "references" / "adapted-projects.md",
                 }
-                valid = True
                 for source in sources.values():
-                    if not validate_source_file(
-                        root,
-                        source,
-                        package_resolved,
-                        "knowledge package directory",
-                        errors,
-                    ):
-                        valid = False
-                if valid:
-                    package["sources"] = sources
+                    target_checks.append(
+                        (source, package_resolved, "knowledge package directory")
+                    )
+                package["sources"] = sources
             packages.append(package)
+
+    for target, boundary, boundary_label in target_checks:
+        validate_target(root, target, boundary, boundary_label, errors)
+
+    if not errors and root_license_valid:
+        for package in packages:
+            sources = package["sources"]
+            if not isinstance(sources, dict):
+                continue
+            for source in sources.values():
+                try:
+                    is_file = source.is_file()
+                except OSError as exc:
+                    errors.append(
+                        f"{relative_label(root, source)}: cannot inspect source file: {exc}"
+                    )
+                    continue
+                if not is_file:
+                    errors.append(
+                        f"{relative_label(root, source)}: required CVE source file missing"
+                    )
 
     if errors or not root_license_valid:
         return {}, errors
@@ -619,6 +632,14 @@ def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
         expected[sources["guide"]] = render_guide(name, title, purpose, mode)
         expected[sources["process"]] = render_process(name, process_text, mode)
         expected[sources["adapted"]] = render_adapted(adapted_text)
+
+    validated_paths = {target for target, _, _ in target_checks}
+    unvalidated = [path for path in expected if path not in validated_paths]
+    if unvalidated:
+        errors.append(
+            f"{relative_label(root, unvalidated[0])}: generated target was not validated"
+        )
+        return {}, errors
     return filter_outside_targets(root, expected, errors), errors
 
 
