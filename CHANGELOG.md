@@ -17,6 +17,8 @@
 - 主工作流与参考文档同步新的 `references/knowledge/.../GUIDE.md` 路径基准和加载规则；`README.md`、`skills/README.md`、`AGENTS.md`、`GLOSSARY.md`、`docs/skill-design.md`、`docs/skill-clients.md`、`docs/workflow-design.md`、ADR 0006/0011/0012/0013/0016/0017 和评估用例同步更新。
 - 重构 `scripts/check_repo.py`：校验唯一的 `SKILL.md`、合规知识包命名与路径边界、必需 `GUIDE.md`/参考文件、CVE 知识包一级标题与目录编号一致、重复标识、许可证与声明，并从 `cve-catalog/references/catalog.md` 的一级、二级及 `CVE-2026-*` 覆盖规则推导预期 CVE 包集合，不硬编码包数量。
 - 重构 `scripts/render_cve_skills.py`：适配 `references/knowledge/` 与普通 Markdown `GUIDE.md` 模板，继续生成共享段落、`LICENSE`/`NOTICE` 并检测生成内容漂移，且在写入前拒绝解析到技能目录外的生成目标；仓库检查仍仅依赖 Python 标准库。
+- 补强唯一技能入口静态检查：对仓库有效范围做大小写不敏感的全仓 `SKILL.md` 扫描，只允许 `skills/android-jailbreak/SKILL.md`，覆盖仓库根目录入口、嵌套入口、符号链接别名/循环，并保留 `.git`、`.scratch`、`.codegraph`、`__pycache__` 排除规则。
+- 补强生成器路径边界：在校验源文件与写入目标前，逐级验证仓库根目录、`skills/`、主技能目录、`references/`、`knowledge/`、知识包目录及具体资源路径，拒绝越界目录/文件符号链接、损坏链接和循环引用，非法路径时返回非零且不写入任何文件。
 
 ## [v0.1.2] - 2026-12-23
 

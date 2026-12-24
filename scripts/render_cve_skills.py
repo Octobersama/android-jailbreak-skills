@@ -22,7 +22,6 @@ LICENSE_ID = "HL3-LAW-MEDIA-MIL-SV"
 MAIN_SKILL_NAME = "android-jailbreak"
 MAIN_SKILL_REL = Path("skills") / MAIN_SKILL_NAME
 CVE_RE = re.compile(r"cve-\d{4}-\d+")
-KNOWLEDGE_REL = MAIN_SKILL_REL / "references" / "knowledge"
 PURPOSE_PREFIX = "> 用途与加载时机："
 MODE_EVALUATE = "evaluate-only"
 MODE_ACTIONABLE = "actionable-route"
@@ -86,21 +85,6 @@ Source: https://github.com/Octobersama/android-jailbreak-skills
 """
 PINNED_COMMIT_RE = re.compile(r"/(?:tree|blob|commit)/([0-9a-fA-F]{7,40})(?:/|$|\?|#)")
 URL_RE = re.compile(r"\((https?://[^)]+)\)")
-
-
-def knowledge_dir(root: Path) -> Path:
-    return root / KNOWLEDGE_REL
-
-
-def cve_packages(root: Path) -> list[Path]:
-    base = knowledge_dir(root)
-    if not base.is_dir():
-        return []
-    return sorted(
-        path
-        for path in base.iterdir()
-        if path.is_dir() and CVE_RE.fullmatch(path.name)
-    )
 
 
 def parse_guide_header(text: str) -> tuple[str, str]:
@@ -303,26 +287,137 @@ def relative_label(root: Path, path: Path) -> str:
         return path.as_posix()
 
 
-def is_within(path: Path, boundary: Path) -> bool:
+def is_resolved_within(path: Path, boundary: Path) -> bool:
     try:
-        path.resolve().relative_to(boundary.resolve())
+        path.relative_to(boundary)
         return True
-    except (OSError, ValueError):
+    except ValueError:
         return False
+
+
+def resolve_checked(
+    root: Path,
+    path: Path,
+    boundary: Path,
+    boundary_label: str,
+    errors: list[str],
+    *,
+    target: bool = False,
+) -> Path | None:
+    try:
+        resolved = path.resolve(strict=False)
+    except (OSError, RuntimeError, ValueError) as exc:
+        errors.append(f"{relative_label(root, path)}: cannot resolve path: {exc}")
+        return None
+    if not is_resolved_within(resolved, boundary):
+        kind = "generated target" if target else "path"
+        errors.append(
+            f"{relative_label(root, path)}: {kind} resolves outside {boundary_label}"
+        )
+        return None
+    if path.is_symlink():
+        try:
+            target_exists = path.exists()
+        except OSError:
+            target_exists = False
+        if not target_exists:
+            errors.append(
+                f"{relative_label(root, path)}: symbolic link target does not exist"
+            )
+            return None
+    return resolved
+
+
+def require_directory(
+    root: Path,
+    path: Path,
+    boundary: Path,
+    boundary_label: str,
+    errors: list[str],
+) -> Path | None:
+    resolved = resolve_checked(root, path, boundary, boundary_label, errors)
+    if resolved is None:
+        return None
+    try:
+        is_directory = path.is_dir()
+    except OSError as exc:
+        errors.append(f"{relative_label(root, path)}: cannot inspect directory: {exc}")
+        return None
+    if not is_directory:
+        errors.append(
+            f"{relative_label(root, path)}: required directory missing or not a directory"
+        )
+        return None
+    return resolved
+
+
+def validate_source_file(
+    root: Path,
+    path: Path,
+    boundary: Path,
+    boundary_label: str,
+    errors: list[str],
+) -> bool:
+    if resolve_checked(root, path, boundary, boundary_label, errors) is None:
+        return False
+    try:
+        is_file = path.is_file()
+    except OSError as exc:
+        errors.append(f"{relative_label(root, path)}: cannot inspect source file: {exc}")
+        return False
+    if not is_file:
+        errors.append(f"{relative_label(root, path)}: required source file missing")
+        return False
+    return True
+
+
+def validate_target(
+    root: Path,
+    path: Path,
+    boundary: Path,
+    boundary_label: str,
+    errors: list[str],
+) -> bool:
+    if (
+        resolve_checked(
+            root, path, boundary, boundary_label, errors, target=True
+        )
+        is None
+    ):
+        return False
+    try:
+        if path.exists() and not path.is_file():
+            errors.append(
+                f"{relative_label(root, path)}: generated target is not a regular file"
+            )
+            return False
+    except OSError as exc:
+        errors.append(f"{relative_label(root, path)}: cannot inspect target: {exc}")
+        return False
+    return True
 
 
 def filter_outside_targets(
     root: Path, expected: dict[Path, str | bytes], errors: list[str]
 ) -> dict[Path, str | bytes]:
-    skill_root = root / MAIN_SKILL_REL
+    try:
+        repo_root = root.resolve(strict=True)
+    except (OSError, RuntimeError, ValueError):
+        return {}
+    lexical_skill_root = root / MAIN_SKILL_REL
     allowed: dict[Path, str | bytes] = {}
     for path, content in expected.items():
-        if is_within(path, skill_root):
-            allowed[path] = content
-        else:
+        try:
+            path.relative_to(lexical_skill_root)
+            resolved = path.resolve(strict=False)
+            if not is_resolved_within(resolved, repo_root):
+                raise ValueError("outside repository")
+        except (OSError, RuntimeError, ValueError):
             errors.append(
                 f"{relative_label(root, path)}: generated target resolves outside skill directory"
             )
+            continue
+        allowed[path] = content
     return allowed
 
 
@@ -344,49 +439,165 @@ def read_source_text(root: Path, path: Path, errors: list[str]) -> str | None:
 
 def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
     errors: list[str] = []
+    if not root.is_dir():
+        return {}, [f"{root}: repository root missing or not a directory"]
+    try:
+        repo_root = root.resolve(strict=True)
+    except (OSError, RuntimeError, ValueError) as exc:
+        return {}, [f"{root}: cannot resolve repository root: {exc}"]
+
     root_license = root / "LICENSE"
-    if not root_license.is_file():
+    root_license_valid = validate_source_file(
+        root, root_license, repo_root, "repository root", errors
+    )
+
+    skills_root = root / "skills"
+    skills_resolved = require_directory(
+        root, skills_root, repo_root, "repository root", errors
+    )
+    main_skill = skills_root / MAIN_SKILL_NAME
+    main_resolved = (
+        require_directory(
+            root, main_skill, skills_resolved, "skills directory", errors
+        )
+        if skills_resolved is not None
+        else None
+    )
+    references_root = main_skill / "references"
+    references_resolved = (
+        require_directory(
+            root, references_root, main_resolved, "skill directory", errors
+        )
+        if main_resolved is not None
+        else None
+    )
+    knowledge = references_root / "knowledge"
+    knowledge_resolved = (
+        require_directory(
+            root, knowledge, references_resolved, "references directory", errors
+        )
+        if references_resolved is not None
+        else None
+    )
+
+    main_targets: dict[str, Path] = {}
+    if main_resolved is not None:
+        for key, filename in (("license", "LICENSE"), ("notice", "NOTICE")):
+            target = main_skill / filename
+            if validate_target(
+                root, target, main_resolved, "skill directory", errors
+            ):
+                main_targets[key] = target
+
+    packages: list[dict[str, object]] = []
+    if knowledge_resolved is not None:
+        try:
+            entries = sorted(knowledge.iterdir(), key=lambda path: path.name)
+        except OSError as exc:
+            errors.append(
+                f"{relative_label(root, knowledge)}: cannot read knowledge directory: {exc}"
+            )
+            entries = []
+        for entry in entries:
+            if entry.is_symlink():
+                if (
+                    resolve_checked(
+                        root,
+                        entry,
+                        knowledge_resolved,
+                        "knowledge directory",
+                        errors,
+                    )
+                    is None
+                ):
+                    continue
+            try:
+                is_directory = entry.is_dir()
+            except OSError as exc:
+                errors.append(
+                    f"{relative_label(root, entry)}: cannot inspect knowledge package: {exc}"
+                )
+                continue
+            if not is_directory:
+                continue
+            package_resolved = resolve_checked(
+                root, entry, knowledge_resolved, "knowledge directory", errors
+            )
+            if package_resolved is None:
+                continue
+            package: dict[str, object] = {
+                "name": entry.name,
+                "dir": entry,
+                "targets": {},
+                "sources": None,
+            }
+            targets: dict[str, Path] = {}
+            for key, filename in (("license", "LICENSE"), ("notice", "NOTICE")):
+                target = entry / filename
+                if validate_target(
+                    root, target, package_resolved, "knowledge package directory", errors
+                ):
+                    targets[key] = target
+            package["targets"] = targets
+            if CVE_RE.fullmatch(entry.name):
+                sources = {
+                    "guide": entry / "GUIDE.md",
+                    "process": entry / "references" / "process.md",
+                    "adapted": entry / "references" / "adapted-projects.md",
+                }
+                valid = True
+                for source in sources.values():
+                    if not validate_source_file(
+                        root,
+                        source,
+                        package_resolved,
+                        "knowledge package directory",
+                        errors,
+                    ):
+                        valid = False
+                if valid:
+                    package["sources"] = sources
+            packages.append(package)
+
+    if errors or not root_license_valid:
         return {}, errors
+
     license_bytes = read_source_bytes(root, root_license, errors)
     if license_bytes is None:
         return {}, errors
+
     expected: dict[Path, str | bytes] = {}
-    main_skill = root / "skills" / MAIN_SKILL_NAME
-    if main_skill.is_dir():
-        expected[main_skill / "LICENSE"] = license_bytes
-        expected[main_skill / "NOTICE"] = notice_for(MAIN_SKILL_NAME)
-    knowledge = knowledge_dir(root)
-    if knowledge.is_dir():
-        for package in sorted(path for path in knowledge.iterdir() if path.is_dir()):
-            expected[package / "LICENSE"] = license_bytes
-            expected[package / "NOTICE"] = notice_for(package.name)
-    for package in cve_packages(root):
-        guide_file = package / "GUIDE.md"
-        process_file = package / "references" / "process.md"
-        adapted_file = package / "references" / "adapted-projects.md"
-        missing = [
-            path
-            for path in (guide_file, process_file, adapted_file)
-            if not path.is_file()
-        ]
-        if missing:
-            for path in missing:
-                errors.append(f"{relative_label(root, path)}: required CVE source file missing")
+    if "license" in main_targets:
+        expected[main_targets["license"]] = license_bytes
+    if "notice" in main_targets:
+        expected[main_targets["notice"]] = notice_for(MAIN_SKILL_NAME)
+    for package in packages:
+        name = str(package["name"])
+        targets_for_package = package["targets"]
+        if isinstance(targets_for_package, dict):
+            if "license" in targets_for_package:
+                expected[targets_for_package["license"]] = license_bytes
+            if "notice" in targets_for_package:
+                expected[targets_for_package["notice"]] = notice_for(name)
+        sources = package["sources"]
+        if not isinstance(sources, dict):
             continue
-        guide_text = read_source_text(root, guide_file, errors)
-        process_text = read_source_text(root, process_file, errors)
-        adapted_text = read_source_text(root, adapted_file, errors)
+        guide_text = read_source_text(root, sources["guide"], errors)
+        process_text = read_source_text(root, sources["process"], errors)
+        adapted_text = read_source_text(root, sources["adapted"], errors)
         if guide_text is None or process_text is None or adapted_text is None:
             continue
         try:
             title, purpose = parse_guide_header(guide_text)
         except ValueError as exc:
-            errors.append(f"{relative_label(root, guide_file)}: invalid guide header: {exc}")
+            errors.append(
+                f"{relative_label(root, sources['guide'])}: invalid guide header: {exc}"
+            )
             continue
         mode = mode_from(process_text)
-        expected[guide_file] = render_guide(package.name, title, purpose, mode)
-        expected[process_file] = render_process(package.name, process_text, mode)
-        expected[adapted_file] = render_adapted(adapted_text)
+        expected[sources["guide"]] = render_guide(name, title, purpose, mode)
+        expected[sources["process"]] = render_process(name, process_text, mode)
+        expected[sources["adapted"]] = render_adapted(adapted_text)
     return filter_outside_targets(root, expected, errors), errors
 
 

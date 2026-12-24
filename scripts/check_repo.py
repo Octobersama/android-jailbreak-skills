@@ -78,12 +78,20 @@ class CheckContext:
             self.error(path, f"unable to read file: {exc}")
             return None
 
+    def is_resolved_within(self, path: Path, boundary: Path) -> bool:
+        try:
+            path.relative_to(boundary)
+            return True
+        except ValueError:
+            return False
+
     def is_within(self, path: Path, boundary: Path) -> bool:
         try:
-            path.resolve().relative_to(boundary.resolve())
-            return True
-        except (OSError, ValueError):
+            resolved = path.resolve(strict=False)
+            boundary_resolved = boundary.resolve(strict=False)
+        except (OSError, RuntimeError, ValueError):
             return False
+        return self.is_resolved_within(resolved, boundary_resolved)
 
 
 def parse_scalar(value: str) -> object:
@@ -177,16 +185,54 @@ class RepoChecker:
 
     def files_in_tree(self) -> list[Path]:
         result: list[Path] = []
-        for candidate in self.root.rglob("*"):
-            if not candidate.is_file():
-                continue
-            rel = candidate.relative_to(self.root)
-            if any(part in SKIP_PARTS for part in rel.parts):
-                continue
-            if not self.ctx.is_within(candidate, self.root):
-                self.error(candidate, "file resolves outside repository")
-                continue
-            result.append(candidate)
+        try:
+            root_resolved = self.root.resolve(strict=True)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.error(self.root, f"cannot resolve repository root: {exc}")
+            return result
+
+        def walk(directory: Path, ancestors: tuple[Path, ...]) -> None:
+            try:
+                entries = sorted(directory.iterdir(), key=lambda path: path.name)
+            except OSError as exc:
+                self.error(directory, f"cannot read directory: {exc}")
+                return
+            for entry in entries:
+                if entry.name in SKIP_PARTS:
+                    continue
+                try:
+                    resolved = entry.resolve(strict=True)
+                except (OSError, RuntimeError, ValueError) as exc:
+                    self.error(entry, f"broken or unresolved symbolic link: {exc}")
+                    continue
+                if not self.ctx.is_resolved_within(resolved, root_resolved):
+                    if entry.is_dir():
+                        self.error(entry, "directory resolves outside repository")
+                    else:
+                        self.error(entry, "file resolves outside repository")
+                    continue
+                if any(
+                    part in SKIP_PARTS
+                    for part in resolved.relative_to(root_resolved).parts
+                ):
+                    continue
+                try:
+                    is_dir = entry.is_dir()
+                    is_file = entry.is_file()
+                except OSError as exc:
+                    self.error(entry, f"cannot inspect path: {exc}")
+                    continue
+                if is_dir:
+                    if resolved in ancestors:
+                        self.error(entry, "symbolic link cycle in directory traversal")
+                        continue
+                    walk(entry, ancestors + (resolved,))
+                elif is_file:
+                    result.append(entry)
+                elif entry.is_symlink():
+                    self.error(entry, "broken or unresolved symbolic link")
+
+        walk(self.root, (root_resolved,))
         return sorted(result, key=lambda p: p.relative_to(self.root).as_posix())
 
     def tracked_paths(self) -> list[str] | None:
@@ -369,7 +415,7 @@ class RepoChecker:
             return None
         return expected
 
-    def check_skills(self) -> tuple[int, dict[str, Path]]:
+    def check_skills(self, files: list[Path] | None = None) -> tuple[int, dict[str, Path]]:
         skills: dict[str, Path] = {}
         skills_dir = self.root / "skills"
         if not skills_dir.is_dir():
@@ -391,19 +437,35 @@ class RepoChecker:
         if not self.ctx.is_within(main_dir, self.root):
             self.error(main_dir, "skill directory resolves outside repository")
             return 0, skills
-        validated = self._validate_main_skill(
-            main_dir, set(REQUIRED_SKILL_REFS[MAIN_SKILL_NAME])
+        main_skill_file = main_dir / "SKILL.md"
+        main_entry_outside = (
+            (main_skill_file.exists() or main_skill_file.is_symlink())
+            and not self.ctx.is_within(main_skill_file, main_dir)
         )
+        if main_entry_outside:
+            self.error(main_skill_file, "main SKILL.md resolves outside skill directory")
+            validated = None
+        else:
+            validated = self._validate_main_skill(
+                main_dir, set(REQUIRED_SKILL_REFS[MAIN_SKILL_NAME])
+            )
         if validated is not None:
             skills[MAIN_SKILL_NAME] = validated
-        main_skill_file = (main_dir / "SKILL.md").resolve()
-        for skill_file in sorted(skills_dir.rglob("SKILL.md")):
-            if skill_file.is_file() and skill_file.resolve() != main_skill_file:
-                self.error(
-                    skill_file,
-                    "extra SKILL.md is not allowed inside bundled knowledge; "
-                    "use plain Markdown GUIDE.md",
-                )
+
+        discovered_files = self.files_in_tree() if files is None else files
+        allowed_rel = (MAIN_SKILL_REL / "SKILL.md").as_posix()
+        for skill_file in sorted(
+            (path for path in discovered_files if path.name.casefold() == "skill.md"),
+            key=lambda p: p.relative_to(self.root).as_posix(),
+        ):
+            rel = skill_file.relative_to(self.root).as_posix()
+            if rel == allowed_rel:
+                continue
+            self.error(
+                skill_file,
+                "extra SKILL.md entry is not allowed (case-insensitive); "
+                "only skills/android-jailbreak/SKILL.md may exist",
+            )
         legacy_helpers = main_dir / "helpers"
         if legacy_helpers.exists():
             self.error(legacy_helpers, "legacy helpers directory is not supported; use references/knowledge")
@@ -703,7 +765,7 @@ class RepoChecker:
 
     def run(self) -> tuple[int, dict[str, int]]:
         files = self.files_in_tree()
-        skill_count, skills = self.check_skills()
+        skill_count, skills = self.check_skills(files)
         markdown_links = self.check_markdown_links(files)
         eval_cases = self.check_evals(skills)
         self.check_artifacts(files)

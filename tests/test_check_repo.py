@@ -191,6 +191,66 @@ class CheckRepoTest(unittest.TestCase):
         self.assertIn("extra SKILL.md", joined)
         self.assertIn("legacy helpers directory is not supported", joined)
 
+    def test_unique_skill_entry_rejects_root_nested_and_case_variants(self) -> None:
+        self.make_aux_skills()
+        checker = self.checker()
+        checker.check_skills()
+        self.assertEqual(checker.errors, [])
+        extra_entries = [
+            "SKILL.md",
+            "skill.md",
+            "SkIlL.Md",
+            f"{KNOWLEDGE}/cve-2020-0001/skill.md",
+            f"{KNOWLEDGE}/poc-library/Skill.MD",
+        ]
+        for relative in extra_entries:
+            with self.subTest(relative=relative):
+                path = self.write(relative, self.skill_text("extra"))
+                checker = self.checker()
+                checker.check_skills()
+                self.assertIn(
+                    "extra SKILL.md entry is not allowed",
+                    "\n".join(checker.errors),
+                )
+                path.unlink()
+
+    def test_unique_skill_entry_ignores_excluded_directories(self) -> None:
+        self.make_aux_skills()
+        for relative in (
+            ".git/SKILL.md",
+            ".scratch/skill.md",
+            ".codegraph/Skill.MD",
+            "__pycache__/SKILL.md",
+        ):
+            self.write(relative, self.skill_text("excluded"))
+        checker = self.checker()
+        count, skills = checker.check_skills()
+        self.assertEqual(count, 1)
+        self.assertEqual(set(skills), {"android-jailbreak"})
+        self.assertEqual(checker.errors, [])
+
+    def test_unique_skill_entry_rejects_symlink_alias_and_cycle(self) -> None:
+        self.make_aux_skills()
+        alias = self.root / "skill.md"
+        try:
+            os.symlink(self.root / MAIN_SKILL, alias)
+        except (OSError, NotImplementedError):
+            self.skipTest("file symlink creation is not available in this environment")
+        checker = self.checker()
+        checker.check_skills()
+        self.assertIn("extra SKILL.md entry", "\n".join(checker.errors))
+        alias.unlink()
+
+        try:
+            os.symlink(self.root / "loop-b", self.root / "loop-a", target_is_directory=True)
+            os.symlink(self.root / "loop-a", self.root / "loop-b", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlink creation is not available in this environment")
+        checker = self.checker()
+        checker.check_skills()
+        joined = "\n".join(checker.errors)
+        self.assertIn("broken or unresolved symbolic link", joined)
+
     def test_parse_scalar_accepts_supported_subset_and_types(self) -> None:
         self.assertEqual(check_repo.parse_scalar('"double"'), "double")
         self.assertEqual(check_repo.parse_scalar("'single'"), "single")
@@ -370,8 +430,105 @@ class CheckRepoTest(unittest.TestCase):
         except (OSError, NotImplementedError):
             self.skipTest("directory symlink creation is not available in this environment")
         errors = check_repo.render_cve_skills.check(self.root)
-        self.assertIn("generated target resolves outside skill directory", "\n".join(errors))
+        self.assertIn("resolves outside knowledge directory", "\n".join(errors))
         self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+        self.assertFalse((outside_pkg / "LICENSE").exists())
+        self.assertFalse((outside_pkg / "NOTICE").exists())
+
+    def test_render_rejects_file_symlink_outside_package(self) -> None:
+        self.make_aux_skills()
+        self.write("LICENSE", "LICENSE\n")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        outside_file = Path(outside.name) / "outside-license.txt"
+        outside_file.write_bytes(b"UNTOUCHED")
+        target = self.root / KNOWLEDGE / "poc-library" / "LICENSE"
+        try:
+            os.symlink(outside_file, target)
+        except (OSError, NotImplementedError):
+            self.skipTest("file symlink creation is not available in this environment")
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertIn("resolves outside knowledge package directory", "\n".join(errors))
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+        self.assertEqual(outside_file.read_bytes(), b"UNTOUCHED")
+
+    def test_render_rejects_symlinked_main_skill_root_outside_repo(self) -> None:
+        self.write("LICENSE", "LICENSE\n")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        outside_skill = Path(outside.name) / "android-jailbreak"
+        outside_pkg = outside_skill / "references" / "knowledge" / "cve-2020-0001"
+        outside_pkg.mkdir(parents=True)
+        (outside_pkg / "GUIDE.md").write_text(
+            "# CVE-2020-0001：outside\n\n> 用途与加载时机：outside。\n",
+            encoding="utf-8",
+        )
+        (outside_pkg / "references").mkdir()
+        (outside_pkg / "references" / "process.md").write_text(
+            "# process\n\n## 主题\n\n内容。\n", encoding="utf-8"
+        )
+        (outside_pkg / "references" / "adapted-projects.md").write_text(
+            "# 项目\n\n## 公开参考范围\n\n- 测试。\n", encoding="utf-8"
+        )
+        skills = self.root / "skills"
+        skills.mkdir(parents=True, exist_ok=True)
+        try:
+            os.symlink(outside_skill, skills / "android-jailbreak", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlink creation is not available in this environment")
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertIn("resolves outside skills directory", "\n".join(errors))
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+        self.assertFalse((outside_skill / "LICENSE").exists())
+        self.assertFalse((outside_skill / "NOTICE").exists())
+
+    def test_render_rejects_knowledge_dir_symlink_outside_references(self) -> None:
+        self.write("LICENSE", "LICENSE\n")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        outside_knowledge = Path(outside.name) / "knowledge"
+        outside_pkg = outside_knowledge / "cve-2020-0001"
+        outside_pkg.mkdir(parents=True)
+        (outside_pkg / "GUIDE.md").write_text(
+            "# CVE-2020-0001：outside\n\n> 用途与加载时机：outside。\n",
+            encoding="utf-8",
+        )
+        (outside_pkg / "references").mkdir()
+        (outside_pkg / "references" / "process.md").write_text(
+            "# process\n\n## 主题\n\n内容。\n", encoding="utf-8"
+        )
+        (outside_pkg / "references" / "adapted-projects.md").write_text(
+            "# 项目\n\n## 公开参考范围\n\n- 测试。\n", encoding="utf-8"
+        )
+        references = self.root / "skills" / "android-jailbreak" / "references"
+        references.mkdir(parents=True, exist_ok=True)
+        try:
+            os.symlink(outside_knowledge, references / "knowledge", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlink creation is not available in this environment")
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertIn("resolves outside references directory", "\n".join(errors))
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+        self.assertFalse((outside_pkg / "LICENSE").exists())
+        self.assertFalse((outside_pkg / "NOTICE").exists())
+
+    def test_render_rejects_symlink_loop_and_missing_paths(self) -> None:
+        self.write("LICENSE", "LICENSE\n")
+        skills = self.root / "skills"
+        skills.mkdir(parents=True, exist_ok=True)
+        try:
+            os.symlink(skills / "loop-b", skills / "loop-a", target_is_directory=True)
+            os.symlink(skills / "loop-a", skills / "loop-b", target_is_directory=True)
+            os.symlink(skills / "loop-a", skills / "android-jailbreak", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlink creation is not available in this environment")
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertTrue(errors)
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+
+        missing = self.root / "path-that-does-not-exist"
+        self.assertTrue(check_repo.render_cve_skills.check(missing))
+        self.assertEqual(check_repo.render_cve_skills.write(missing), 1)
 
     def test_catalog_coverage_derives_expected_packages(self) -> None:
         self.make_aux_skills()
