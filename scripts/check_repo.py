@@ -24,8 +24,13 @@ import render_cve_skills  # noqa: E402
 
 EXPECTED_LICENSE = "HL3-LAW-MEDIA-MIL-SV"
 SKIP_PARTS = {".git", ".codegraph", ".scratch", "__pycache__"}
+MAIN_SKILL_NAME = "android-jailbreak"
+MAIN_SKILL_REL = Path("skills") / MAIN_SKILL_NAME
+KNOWLEDGE_REL = MAIN_SKILL_REL / "references" / "knowledge"
+GUIDE_PURPOSE_PREFIX = "> 用途与加载时机："
+CVE_HELPER_NAME_RE = re.compile(r"cve-\d{4}-\d+")
 REQUIRED_SKILL_REFS = {
-    "android-jailbreak": {
+    MAIN_SKILL_NAME: {
         "candidate-screening.md",
         "cve-workflow.md",
         "device-profile.md",
@@ -33,8 +38,10 @@ REQUIRED_SKILL_REFS = {
         "state-machine.md",
         "workspace.md",
     },
-    "cve-catalog": {"catalog.md"},
+}
+REQUIRED_KNOWLEDGE_REFS = {
     "poc-library": {"pocs.md", "projects.md"},
+    "cve-catalog": {"catalog.md"},
 }
 FORBIDDEN_SUFFIXES = {".apk", ".img", ".bin", ".zip", ".tar", ".gz", ".log", ".swp"}
 SECRET_PATTERNS = [
@@ -71,12 +78,20 @@ class CheckContext:
             self.error(path, f"unable to read file: {exc}")
             return None
 
+    def is_resolved_within(self, path: Path, boundary: Path) -> bool:
+        try:
+            path.relative_to(boundary)
+            return True
+        except ValueError:
+            return False
+
     def is_within(self, path: Path, boundary: Path) -> bool:
         try:
-            path.resolve().relative_to(boundary.resolve())
-            return True
-        except (OSError, ValueError):
+            resolved = path.resolve(strict=False)
+            boundary_resolved = boundary.resolve(strict=False)
+        except (OSError, RuntimeError, ValueError):
             return False
+        return self.is_resolved_within(resolved, boundary_resolved)
 
 
 def parse_scalar(value: str) -> object:
@@ -170,16 +185,52 @@ class RepoChecker:
 
     def files_in_tree(self) -> list[Path]:
         result: list[Path] = []
-        for candidate in self.root.rglob("*"):
-            if not candidate.is_file():
-                continue
-            rel = candidate.relative_to(self.root)
-            if any(part in SKIP_PARTS for part in rel.parts):
-                continue
-            if not self.ctx.is_within(candidate, self.root):
-                self.error(candidate, "file resolves outside repository")
-                continue
-            result.append(candidate)
+        try:
+            root_resolved = self.root.resolve(strict=True)
+        except (OSError, RuntimeError, ValueError) as exc:
+            self.error(self.root, f"cannot resolve repository root: {exc}")
+            return result
+
+        def walk(directory: Path, ancestors: tuple[Path, ...]) -> None:
+            try:
+                entries = sorted(directory.iterdir(), key=lambda path: path.name)
+            except OSError as exc:
+                self.error(directory, f"cannot read directory: {exc}")
+                return
+            for entry in entries:
+                if entry.name in SKIP_PARTS:
+                    continue
+                try:
+                    resolved = entry.resolve(strict=True)
+                except (OSError, RuntimeError, ValueError) as exc:
+                    self.error(entry, f"broken or unresolved symbolic link: {exc}")
+                    continue
+                # Exclusions apply to visible directory names, not to resolved
+                # symlink targets; otherwise a visible entry could hide behind
+                # an excluded directory's real path.
+                if not self.ctx.is_resolved_within(resolved, root_resolved):
+                    if entry.is_dir():
+                        self.error(entry, "directory resolves outside repository")
+                    else:
+                        self.error(entry, "file resolves outside repository")
+                    continue
+                try:
+                    is_dir = entry.is_dir()
+                    is_file = entry.is_file()
+                except OSError as exc:
+                    self.error(entry, f"cannot inspect path: {exc}")
+                    continue
+                if is_dir:
+                    if resolved in ancestors:
+                        self.error(entry, "symbolic link cycle in directory traversal")
+                        continue
+                    walk(entry, ancestors + (resolved,))
+                elif is_file:
+                    result.append(entry)
+                elif entry.is_symlink():
+                    self.error(entry, "broken or unresolved symbolic link")
+
+        walk(self.root, (root_resolved,))
         return sorted(result, key=lambda p: p.relative_to(self.root).as_posix())
 
     def tracked_paths(self) -> list[str] | None:
@@ -192,86 +243,276 @@ class RepoChecker:
             return None
         return sorted(p for p in out.decode("utf-8", "replace").split("\0") if p)
 
-    def check_skills(self) -> tuple[int, dict[str, Path]]:
+    def _check_resource_tokens(
+        self,
+        text: str,
+        base_dir: Path,
+        skill_root: Path,
+        source: Path,
+        prefixes: tuple[str, ...],
+    ) -> None:
+        for token in re.findall(r"`([^`]+)`", text):
+            token = token.strip()
+            if not token.startswith(prefixes):
+                continue
+            if token in {"references/", "scripts/", "assets/"}:
+                continue
+            if any(ch in token for ch in "<>*?[]"):
+                continue
+            target = (base_dir / token).resolve()
+            if not self.ctx.is_within(target, skill_root):
+                self.error(source, f"resource path escapes skill directory: {token}")
+                continue
+            if not target.exists():
+                self.error(source, f"resource path does not exist: {token}")
+
+    def _validate_main_skill(self, skill_dir: Path, required: set[str]) -> Path | None:
+        skill_file = skill_dir / "SKILL.md"
+        if not skill_file.is_file():
+            self.error(skill_dir, "skill directory has no SKILL.md")
+            return None
+        text = self.ctx.read_text(skill_file)
+        if text is None:
+            return None
+        fields = parse_frontmatter(text, skill_file, self.error)
+        name = fields.get("name")
+        description = fields.get("description")
+        license_id = fields.get("license")
+        if name is None:
+            self.error(skill_file, "missing required name field")
+        elif not isinstance(name, str) or not name:
+            self.error(skill_file, "name must be a non-empty string")
+        else:
+            if len(name) > 64:
+                self.error(skill_file, f"name is {len(name)} chars (max 64)")
+            if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+                self.error(skill_file, f"invalid skill name {name!r}")
+            if name != skill_dir.name:
+                self.error(skill_file, f"name {name!r} does not match directory {skill_dir.name!r}")
+        if description is None:
+            self.error(skill_file, "missing required description field")
+        elif not isinstance(description, str) or not description.strip():
+            self.error(skill_file, "description must be a non-empty string")
+        elif len(description) > 1024:
+            self.error(skill_file, f"description is {len(description)} chars (max 1024)")
+        if "compatibility" in fields:
+            compatibility = fields["compatibility"]
+            if not isinstance(compatibility, str) or not (1 <= len(compatibility) <= 500):
+                self.error(skill_file, "compatibility must be a string of 1..500 chars")
+        if license_id is None:
+            self.error(skill_file, "missing license field")
+        elif not isinstance(license_id, str) or not license_id:
+            self.error(skill_file, "license must be a non-empty string")
+        elif license_id != EXPECTED_LICENSE:
+            self.error(skill_file, f"license {license_id!r} does not match project license")
+        refs_dir = skill_dir / "references"
+        if refs_dir.exists() and not refs_dir.is_dir():
+            self.error(refs_dir, "references must be a directory")
+        for ref in sorted(required):
+            target = refs_dir / ref
+            if not target.is_file():
+                self.error(target, f"required reference missing or empty for {skill_dir.name}")
+                continue
+            content = self.ctx.read_text(target)
+            if content is not None and not content.strip():
+                self.error(target, f"required reference missing or empty for {skill_dir.name}")
+        self._check_resource_tokens(
+            text,
+            skill_dir,
+            skill_dir.resolve(),
+            skill_file,
+            ("references/", "scripts/", "assets/"),
+        )
+        return skill_file
+
+    def _check_required_refs(self, package_dir: Path, required: set[str]) -> None:
+        refs_dir = package_dir / "references"
+        if refs_dir.exists() and not refs_dir.is_dir():
+            self.error(refs_dir, "references must be a directory")
+            return
+        for ref in sorted(required):
+            target = refs_dir / ref
+            if not target.is_file():
+                self.error(target, f"required reference missing or empty for {package_dir.name}")
+                continue
+            content = self.ctx.read_text(target)
+            if content is not None and not content.strip():
+                self.error(target, f"required reference missing or empty for {package_dir.name}")
+
+    def _validate_knowledge_guide(self, package_dir: Path, required: set[str]) -> None:
+        guide_file = package_dir / "GUIDE.md"
+        if not guide_file.is_file():
+            self.error(package_dir, "knowledge package has no GUIDE.md")
+            return
+        text = self.ctx.read_text(guide_file)
+        if text is None:
+            return
+        lines = text.splitlines()
+        title = next((line for line in lines if line.startswith("# ")), None)
+        if lines and lines[0] == "---":
+            self.error(guide_file, "knowledge GUIDE.md must be plain Markdown without YAML frontmatter")
+        if title is None:
+            self.error(guide_file, "knowledge GUIDE.md missing level-1 heading")
+        elif CVE_HELPER_NAME_RE.fullmatch(package_dir.name):
+            cve_id = "CVE-" + package_dir.name[4:].upper()
+            pattern = rf"(?<![0-9A-Za-z-]){re.escape(cve_id)}(?![0-9A-Za-z])"
+            if not re.search(pattern, title, re.IGNORECASE):
+                self.error(
+                    guide_file,
+                    f"level-1 heading CVE id does not match directory name {package_dir.name}",
+                )
+        if not any(line.startswith(GUIDE_PURPOSE_PREFIX) for line in lines):
+            self.error(guide_file, f"knowledge GUIDE.md missing purpose line {GUIDE_PURPOSE_PREFIX!r}")
+        self._check_required_refs(package_dir, required)
+        skill_root = (self.root / MAIN_SKILL_REL).resolve()
+        self._check_resource_tokens(
+            text,
+            package_dir,
+            skill_root,
+            guide_file,
+            ("references/", "scripts/", "assets/", "../"),
+        )
+        for markdown in sorted(package_dir.rglob("*.md")):
+            if markdown == guide_file or not markdown.is_file():
+                continue
+            markdown_text = self.ctx.read_text(markdown)
+            if markdown_text is None:
+                continue
+            self._check_resource_tokens(
+                markdown_text,
+                markdown.parent,
+                skill_root,
+                markdown,
+                ("references/", "scripts/", "assets/", "../"),
+            )
+
+    def _catalog_coverage(self, catalog: Path) -> set[str] | None:
+        text = self.ctx.read_text(catalog)
+        if text is None:
+            return None
+        expected: set[str] = set()
+        seen: set[str] = set()
+        level: str | None = None
+        for number, line in enumerate(text.splitlines(), 1):
+            if line.startswith("## "):
+                match = re.match(r"^## ([一二三四])级", line)
+                level = match.group(1) if match else None
+                continue
+            match = re.match(r"^\|\s*`?(CVE-\d{4}-\d+)`?\s*\|", line)
+            if not match:
+                continue
+            cve_id = match.group(1)
+            if cve_id in seen:
+                self.error(catalog, f"line {number}: duplicate CVE identifier {cve_id}")
+                continue
+            seen.add(cve_id)
+            if level in {"一", "二"} or cve_id.startswith("CVE-2026-"):
+                expected.add("cve-" + cve_id[4:].lower())
+        if not expected:
+            self.error(catalog, "catalog declares no covered CVE knowledge packages")
+            return None
+        return expected
+
+    def check_skills(self, files: list[Path] | None = None) -> tuple[int, dict[str, Path]]:
         skills: dict[str, Path] = {}
         skills_dir = self.root / "skills"
         if not skills_dir.is_dir():
             self.error(skills_dir, "skills directory missing")
             return 0, skills
-        for skill_dir in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
-            if not self.ctx.is_within(skill_dir, self.root):
-                self.error(skill_dir, "skill directory resolves outside repository")
+        if not self.ctx.is_within(skills_dir, self.root):
+            self.error(skills_dir, "skills directory resolves outside repository")
+            return 0, skills
+        main_dir = self.root / MAIN_SKILL_REL
+        for entry in sorted(p for p in skills_dir.iterdir() if p.is_dir()):
+            if not self.ctx.is_within(entry, self.root):
+                self.error(entry, "skill directory resolves outside repository")
                 continue
-            skill_file = skill_dir / "SKILL.md"
-            if not skill_file.is_file():
-                self.error(skill_dir, "skill directory has no SKILL.md")
+            if entry.name != MAIN_SKILL_NAME:
+                self.error(entry, f"only {MAIN_SKILL_NAME} may be a top-level skill under skills/")
+        if not main_dir.is_dir():
+            self.error(main_dir, f"required skill directory missing: {MAIN_SKILL_NAME}")
+            return 0, skills
+        if not self.ctx.is_within(main_dir, self.root):
+            self.error(main_dir, "skill directory resolves outside repository")
+            return 0, skills
+        main_skill_file = main_dir / "SKILL.md"
+        main_entry_outside = (
+            (main_skill_file.exists() or main_skill_file.is_symlink())
+            and not self.ctx.is_within(main_skill_file, main_dir)
+        )
+        if main_entry_outside:
+            self.error(main_skill_file, "main SKILL.md resolves outside skill directory")
+            validated = None
+        else:
+            validated = self._validate_main_skill(
+                main_dir, set(REQUIRED_SKILL_REFS[MAIN_SKILL_NAME])
+            )
+        if validated is not None:
+            skills[MAIN_SKILL_NAME] = validated
+
+        discovered_files = self.files_in_tree() if files is None else files
+        allowed_rel = (MAIN_SKILL_REL / "SKILL.md").as_posix()
+        for skill_file in sorted(
+            (path for path in discovered_files if path.name.casefold() == "skill.md"),
+            key=lambda p: p.relative_to(self.root).as_posix(),
+        ):
+            rel = skill_file.relative_to(self.root).as_posix()
+            if rel == allowed_rel:
                 continue
-            text = self.ctx.read_text(skill_file)
-            if text is None:
+            self.error(
+                skill_file,
+                "extra SKILL.md entry is not allowed (case-insensitive); "
+                "only skills/android-jailbreak/SKILL.md may exist",
+            )
+        legacy_helpers = main_dir / "helpers"
+        if legacy_helpers.exists():
+            self.error(legacy_helpers, "legacy helpers directory is not supported; use references/knowledge")
+
+        knowledge_root = self.root / KNOWLEDGE_REL
+        if not knowledge_root.is_dir():
+            self.error(knowledge_root, "bundled knowledge directory missing")
+            return len(skills), skills
+        if not self.ctx.is_within(knowledge_root, main_dir):
+            self.error(knowledge_root, "bundled knowledge directory resolves outside skill directory")
+            return len(skills), skills
+        package_dirs = sorted(p for p in knowledge_root.iterdir() if p.is_dir())
+        catalog = knowledge_root / "cve-catalog" / "references" / "catalog.md"
+        expected_cves = self._catalog_coverage(catalog) if catalog.is_file() else None
+        seen_names: dict[str, Path] = {}
+        for package_dir in package_dirs:
+            if not self.ctx.is_within(package_dir, self.root):
+                self.error(package_dir, "knowledge package resolves outside repository")
                 continue
-            fields = parse_frontmatter(text, skill_file, self.error)
-            name = fields.get("name")
-            description = fields.get("description")
-            license_id = fields.get("license")
-            if name is None:
-                self.error(skill_file, "missing required name field")
-            elif not isinstance(name, str) or not name:
-                self.error(skill_file, "name must be a non-empty string")
-            else:
-                if len(name) > 64:
-                    self.error(skill_file, f"name is {len(name)} chars (max 64)")
-                if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
-                    self.error(skill_file, f"invalid skill name {name!r}")
-                if name != skill_dir.name:
-                    self.error(skill_file, f"name {name!r} does not match directory {skill_dir.name!r}")
-            if description is None:
-                self.error(skill_file, "missing required description field")
-            elif not isinstance(description, str) or not description.strip():
-                self.error(skill_file, "description must be a non-empty string")
-            elif len(description) > 1024:
-                self.error(skill_file, f"description is {len(description)} chars (max 1024)")
-            if "compatibility" in fields:
-                compatibility = fields["compatibility"]
-                if not isinstance(compatibility, str) or not (1 <= len(compatibility) <= 500):
-                    self.error(skill_file, "compatibility must be a string of 1..500 chars")
-            if license_id is None:
-                self.error(skill_file, "missing license field")
-            elif not isinstance(license_id, str) or not license_id:
-                self.error(skill_file, "license must be a non-empty string")
-            elif license_id != EXPECTED_LICENSE:
-                self.error(skill_file, f"license {license_id!r} does not match project license")
-            skills[skill_dir.name] = skill_file
-            is_cve_skill = bool(re.fullmatch(r"cve-\d{4}-\d+", skill_dir.name))
-            refs_dir = skill_dir / "references"
-            if refs_dir.exists() and not refs_dir.is_dir():
-                self.error(refs_dir, "references must be a directory")
-            required = REQUIRED_SKILL_REFS.get(skill_dir.name, set())
-            if is_cve_skill:
+            lowered = package_dir.name.lower()
+            if lowered in seen_names:
+                self.error(package_dir, f"duplicate knowledge package identifier: {package_dir.name}")
+            seen_names[lowered] = package_dir
+            if package_dir.name in REQUIRED_KNOWLEDGE_REFS:
+                required = set(REQUIRED_KNOWLEDGE_REFS[package_dir.name])
+            elif CVE_HELPER_NAME_RE.fullmatch(package_dir.name):
                 required = {"process.md", "adapted-projects.md"}
-            for ref in sorted(required):
-                target = refs_dir / ref
-                if not target.is_file():
-                    self.error(target, f"required reference missing or empty for {skill_dir.name}")
-                    continue
-                content = self.ctx.read_text(target)
-                if content is not None and not content.strip():
-                    self.error(target, f"required reference missing or empty for {skill_dir.name}")
-            skill_root = skill_dir.resolve()
-            for token in re.findall(r"`([^`]+)`", text):
-                token = token.strip()
-                if not token.startswith(("references/", "scripts/", "assets/")):
-                    continue
-                if any(ch in token for ch in "<>*?[]"):
-                    continue
-                target = (skill_dir / token).resolve()
-                if not self.ctx.is_within(target, skill_root):
-                    self.error(skill_file, f"resource path escapes skill directory: {token}")
-                    continue
-                if not target.exists():
-                    self.error(skill_file, f"resource path does not exist: {token}")
-        expected_dirs = {"android-jailbreak", "cve-catalog", "poc-library"}
-        for name in sorted(expected_dirs - set(skills)):
-            self.error("skills", f"required auxiliary skill missing: {name}")
+                if expected_cves is not None and package_dir.name not in expected_cves:
+                    self.error(
+                        package_dir,
+                        "CVE knowledge package is not declared by catalog coverage",
+                    )
+            else:
+                self.error(
+                    package_dir,
+                    "invalid knowledge package name; expected poc-library, cve-catalog or cve-YYYY-NNNN",
+                )
+                required = set()
+            self._validate_knowledge_guide(package_dir, required)
+            for item in package_dir.rglob("*"):
+                if item.is_file() and not self.ctx.is_within(item, main_dir):
+                    self.error(item, "knowledge file resolves outside skill directory")
+        for name in sorted(REQUIRED_KNOWLEDGE_REFS):
+            if name.lower() not in seen_names:
+                self.error(knowledge_root, f"required knowledge package missing: {name}")
+        if expected_cves is not None:
+            for name in sorted(expected_cves):
+                if name not in seen_names:
+                    self.error(knowledge_root, f"declared CVE knowledge package missing: {name}")
         return len(skills), skills
 
     def check_markdown_links(self, files: list[Path]) -> int:
@@ -429,7 +670,7 @@ class RepoChecker:
         return checked
 
     def check_poc_revisions(self) -> None:
-        pocs = self.root / "skills" / "poc-library" / "references" / "pocs.md"
+        pocs = self.root / KNOWLEDGE_REL / "poc-library" / "references" / "pocs.md"
         text = self.ctx.read_text(pocs) if pocs.is_file() else None
         if text is None:
             return
@@ -479,9 +720,11 @@ class RepoChecker:
         readme = self.root / "README.md"
         readme_text = self.ctx.read_text(readme) if readme.is_file() else None
         if readme_text is not None:
-            for skill in ("android-jailbreak", "cve-catalog", "poc-library"):
-                if f"skills/{skill}/SKILL.md" not in readme_text and f"`{skill}`" not in readme_text:
-                    self.error(readme, f"README does not mention required skill {skill}")
+            if (
+                "skills/android-jailbreak/SKILL.md" not in readme_text
+                and "`android-jailbreak`" not in readme_text
+            ):
+                self.error(readme, "README does not mention required skill android-jailbreak")
             if EXPECTED_LICENSE not in readme_text:
                 self.error(readme, "README does not state project license identifier")
         gitignore = self.root / ".gitignore"
@@ -520,7 +763,7 @@ class RepoChecker:
 
     def run(self) -> tuple[int, dict[str, int]]:
         files = self.files_in_tree()
-        skill_count, skills = self.check_skills()
+        skill_count, skills = self.check_skills(files)
         markdown_links = self.check_markdown_links(files)
         eval_cases = self.check_evals(skills)
         self.check_artifacts(files)
