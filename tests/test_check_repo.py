@@ -504,8 +504,6 @@ class CheckRepoTest(unittest.TestCase):
         self.assertEqual(outside_file.read_bytes(), b"UNTOUCHED")
 
     def test_render_rejects_internal_target_symlinks_without_writing(self) -> None:
-        self.make_aux_skills()
-        self.write("LICENSE", "LICENSE\n")
         main_dir = "skills/android-jailbreak"
         cve_dir = f"{KNOWLEDGE}/cve-2020-0001"
         cases = [
@@ -529,27 +527,34 @@ class CheckRepoTest(unittest.TestCase):
                 f"{cve_dir}/references/process.md",
             ),
         ]
+        original_root = self.root
         for relative, target_relative in cases:
-            with self.subTest(relative=relative):
-                target = self.root / relative
-                original = target.read_bytes() if target.exists() else None
-                target.unlink(missing_ok=True)
+            with self.subTest(relative=relative), tempfile.TemporaryDirectory() as temp:
+                self.root = Path(temp)
                 try:
-                    os.symlink(self.root / target_relative, target)
-                except (OSError, NotImplementedError):
-                    self.skipTest("file symlink creation is not available in this environment")
-                entries_before, contents_before = self.tree_snapshot()
-                errors = check_repo.render_cve_skills.check(self.root)
-                self.assertIn(
-                    "generated target must not be or traverse a symbolic link",
-                    "\n".join(errors),
-                )
-                self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
-                self.assertEqual(self.tree_snapshot(), (entries_before, contents_before))
-                self.assertTrue(target.is_symlink())
-                target.unlink()
-                if original is not None:
-                    target.write_bytes(original)
+                    self.make_aux_skills()
+                    self.write("LICENSE", "LICENSE\n")
+                    target = self.root / relative
+                    target.unlink(missing_ok=True)
+                    try:
+                        os.symlink(self.root / target_relative, target)
+                    except (OSError, NotImplementedError):
+                        self.skipTest(
+                            "file symlink creation is not available in this environment"
+                        )
+                    entries_before, contents_before = self.tree_snapshot()
+                    errors = check_repo.render_cve_skills.check(self.root)
+                    self.assertIn(
+                        "generated target must not be or traverse a symbolic link",
+                        "\n".join(errors),
+                    )
+                    self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+                    self.assertEqual(
+                        self.tree_snapshot(), (entries_before, contents_before)
+                    )
+                    self.assertTrue(target.is_symlink())
+                finally:
+                    self.root = original_root
 
     def test_render_rejects_internal_directory_symlink_without_writing(self) -> None:
         self.make_aux_skills()

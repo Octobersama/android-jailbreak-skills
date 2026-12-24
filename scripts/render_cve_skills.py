@@ -418,30 +418,6 @@ def validate_target(
     return True
 
 
-def filter_outside_targets(
-    root: Path, expected: dict[Path, str | bytes], errors: list[str]
-) -> dict[Path, str | bytes]:
-    try:
-        repo_root = root.resolve(strict=True)
-    except (OSError, RuntimeError, ValueError):
-        return {}
-    lexical_skill_root = root / MAIN_SKILL_REL
-    allowed: dict[Path, str | bytes] = {}
-    for path, content in expected.items():
-        try:
-            path.relative_to(lexical_skill_root)
-            resolved = path.resolve(strict=False)
-            if not is_resolved_within(resolved, repo_root):
-                raise ValueError("outside repository")
-        except (OSError, RuntimeError, ValueError):
-            errors.append(
-                f"{relative_label(root, path)}: generated target resolves outside skill directory"
-            )
-            continue
-        allowed[path] = content
-    return allowed
-
-
 def read_source_bytes(root: Path, path: Path, errors: list[str]) -> bytes | None:
     try:
         return path.read_bytes()
@@ -640,7 +616,7 @@ def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
             f"{relative_label(root, unvalidated[0])}: generated target was not validated"
         )
         return {}, errors
-    return filter_outside_targets(root, expected, errors), errors
+    return expected, errors
 
 
 def check(root: Path) -> list[str]:
