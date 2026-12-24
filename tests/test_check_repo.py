@@ -452,6 +452,25 @@ class CheckRepoTest(unittest.TestCase):
         self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
         self.assertEqual(outside_file.read_bytes(), b"UNTOUCHED")
 
+    def test_render_rejects_internal_target_symlink_without_overwriting(self) -> None:
+        self.make_aux_skills()
+        self.write("LICENSE", "LICENSE\n")
+        safety = self.root / "skills/android-jailbreak/references/safety.md"
+        safety_before = safety.read_bytes()
+        target = self.root / "skills/android-jailbreak/LICENSE"
+        try:
+            os.symlink(safety, target)
+        except (OSError, NotImplementedError):
+            self.skipTest("file symlink creation is not available in this environment")
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertIn(
+            "generated target must not be or traverse a symbolic link",
+            "\n".join(errors),
+        )
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+        self.assertEqual(safety.read_bytes(), safety_before)
+        self.assertTrue(target.is_symlink())
+
     def test_render_rejects_symlinked_main_skill_root_outside_repo(self) -> None:
         self.write("LICENSE", "LICENSE\n")
         outside = tempfile.TemporaryDirectory()

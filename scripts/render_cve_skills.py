@@ -371,6 +371,22 @@ def validate_source_file(
     return True
 
 
+def has_symlink_component(root: Path, path: Path) -> bool:
+    try:
+        relative = path.relative_to(root)
+    except ValueError:
+        return True
+    current = root
+    for part in relative.parts:
+        current = current / part
+        try:
+            if current.is_symlink():
+                return True
+        except OSError:
+            return True
+    return False
+
+
 def validate_target(
     root: Path,
     path: Path,
@@ -384,6 +400,11 @@ def validate_target(
         )
         is None
     ):
+        return False
+    if has_symlink_component(root, path):
+        errors.append(
+            f"{relative_label(root, path)}: generated target must not be or traverse a symbolic link"
+        )
         return False
     try:
         if path.exists() and not path.is_file():
