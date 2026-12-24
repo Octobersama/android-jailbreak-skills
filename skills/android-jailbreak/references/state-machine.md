@@ -96,7 +96,7 @@
 
 ## 跨会话和文件损坏
 
-1. 读取 `docs/status.md`、`docs/device-profile.md` 和当前阶段参考；同时核实当前会话中的用户授权和目标设备身份。
+1. 读取 `docs/status.md`、`docs/device-profile.md` 和当前阶段参考；同时核实当前会话中的用户授权和目标设备身份。若当前上下文缺少所需知识资源且仍需继续，按当前阶段重新读取 `references/knowledge/poc-library/GUIDE.md`、`references/knowledge/cve-catalog/GUIDE.md` 或已由 `cve-catalog` 匹配出的 `references/knowledge/cve-<编号>/GUIDE.md`；不一次性批量加载无关知识包。
 2. 检查 `consent`、`blocked_by`、`recovery`、未完成的 `next_action` 与最近证据；如果无法确认授权、设备身份或恢复状态，先停止新增设备操作并询问用户，不凭旧文件或记忆继续。
 3. 对设备状态和文件做必要的只读复核，再继续当前阶段；不因会话重启而重复已完成的高风险动作，也不凭记忆覆盖状态文件中的证据。
 4. 状态文件缺失、损坏、相互矛盾或工作区文件损坏时，保留现有文件，不盲目覆盖或重建；记录冲突，先做只读检查并向用户确认。无法确认时标记 `blocked` 与 `recovery: unknown`，不得声称设备已恢复或操作成功。
