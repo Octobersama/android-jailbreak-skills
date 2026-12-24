@@ -330,6 +330,49 @@ class CheckRepoTest(unittest.TestCase):
         self.assertIn("required reference missing", joined)
         self.assertIn("knowledge package has no GUIDE.md", joined)
 
+    def test_cve_guide_heading_must_match_directory_id(self) -> None:
+        self.make_aux_skills()
+        guide = f"{KNOWLEDGE}/cve-2020-0001/GUIDE.md"
+        for title in ("# CVE-2021-9999：错误映射", "# CVE-2020-00010：后缀错误"):
+            with self.subTest(title=title):
+                self.write(
+                    guide,
+                    f"{title}\n\n> 用途与加载时机：测试。\n\n正文。\n",
+                )
+                checker = self.checker()
+                checker.check_skills()
+                self.assertIn(
+                    "level-1 heading CVE id does not match directory name cve-2020-0001",
+                    "\n".join(checker.errors),
+                )
+
+    def test_render_rejects_generated_targets_outside_skill(self) -> None:
+        self.write("LICENSE", "LICENSE\n")
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        outside_pkg = Path(outside.name) / "cve-2020-0001"
+        outside_pkg.mkdir()
+        (outside_pkg / "GUIDE.md").write_text(
+            "# CVE-2020-0001：outside\n\n> 用途与加载时机：outside。\n",
+            encoding="utf-8",
+        )
+        (outside_pkg / "references").mkdir()
+        (outside_pkg / "references" / "process.md").write_text(
+            "# process\n\n## 主题\n\n内容。\n", encoding="utf-8"
+        )
+        (outside_pkg / "references" / "adapted-projects.md").write_text(
+            "# 项目\n\n## 公开参考范围\n\n- 测试。\n", encoding="utf-8"
+        )
+        knowledge = self.root / KNOWLEDGE
+        knowledge.mkdir(parents=True, exist_ok=True)
+        try:
+            os.symlink(outside_pkg, knowledge / "cve-2020-0001", target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("directory symlink creation is not available in this environment")
+        errors = check_repo.render_cve_skills.check(self.root)
+        self.assertIn("generated target resolves outside skill directory", "\n".join(errors))
+        self.assertEqual(check_repo.render_cve_skills.write(self.root), 1)
+
     def test_catalog_coverage_derives_expected_packages(self) -> None:
         self.make_aux_skills()
         self.write(

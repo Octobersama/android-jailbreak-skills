@@ -304,10 +304,19 @@ class RepoChecker:
         if text is None:
             return
         lines = text.splitlines()
+        title = next((line for line in lines if line.startswith("# ")), None)
         if lines and lines[0] == "---":
             self.error(guide_file, "knowledge GUIDE.md must be plain Markdown without YAML frontmatter")
-        if not any(line.startswith("# ") for line in lines):
+        if title is None:
             self.error(guide_file, "knowledge GUIDE.md missing level-1 heading")
+        elif CVE_HELPER_NAME_RE.fullmatch(package_dir.name):
+            cve_id = "CVE-" + package_dir.name[4:].upper()
+            pattern = rf"(?<![0-9A-Za-z-]){re.escape(cve_id)}(?![0-9A-Za-z])"
+            if not re.search(pattern, title, re.IGNORECASE):
+                self.error(
+                    guide_file,
+                    f"level-1 heading CVE id does not match directory name {package_dir.name}",
+                )
         if not any(line.startswith(GUIDE_PURPOSE_PREFIX) for line in lines):
             self.error(guide_file, f"knowledge GUIDE.md missing purpose line {GUIDE_PURPOSE_PREFIX!r}")
         self._check_required_refs(package_dir, required)

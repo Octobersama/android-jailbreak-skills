@@ -1,6 +1,6 @@
 # 从 v0.1.x 迁移到单技能分发
 
-v0.2.0 将仓库从“主技能 + 75 个独立辅助技能/知识包”迁移为单一可安装技能 `android-jailbreak`。所有只读知识包现在位于 `skills/android-jailbreak/references/knowledge/`，入口是普通 Markdown 文档 `GUIDE.md`，随主技能目录一起分发，不再注册为客户端顶层技能。
+v0.2.0 将仓库从“主技能 + 76 个独立辅助技能/知识包（`poc-library`、`cve-catalog` 与 74 个 `cve-*`）”迁移为单一可安装技能 `android-jailbreak`。所有只读知识包现在位于 `skills/android-jailbreak/references/knowledge/`，入口是普通 Markdown 文档 `GUIDE.md`，随主技能目录一起分发，不再注册为客户端顶层技能。
 
 v0.1.x 安装过的 `cve-catalog`、`poc-library` 和 `cve-*` 技能不会自动从客户端技能目录消失，可能与新的 `android-jailbreak` 技能并存。本说明给出核实和清理方法；目标是只删除确认由本仓库旧版本创建的入口，不误删其他项目、用户自定义技能或工作区文件。
 

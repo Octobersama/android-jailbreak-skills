@@ -20,8 +20,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 LICENSE_ID = "HL3-LAW-MEDIA-MIL-SV"
 MAIN_SKILL_NAME = "android-jailbreak"
+MAIN_SKILL_REL = Path("skills") / MAIN_SKILL_NAME
 CVE_RE = re.compile(r"cve-\d{4}-\d+")
-KNOWLEDGE_REL = Path("skills") / MAIN_SKILL_NAME / "references" / "knowledge"
+KNOWLEDGE_REL = MAIN_SKILL_REL / "references" / "knowledge"
 PURPOSE_PREFIX = "> 用途与加载时机："
 MODE_EVALUATE = "evaluate-only"
 MODE_ACTIONABLE = "actionable-route"
@@ -302,6 +303,29 @@ def relative_label(root: Path, path: Path) -> str:
         return path.as_posix()
 
 
+def is_within(path: Path, boundary: Path) -> bool:
+    try:
+        path.resolve().relative_to(boundary.resolve())
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def filter_outside_targets(
+    root: Path, expected: dict[Path, str | bytes], errors: list[str]
+) -> dict[Path, str | bytes]:
+    skill_root = root / MAIN_SKILL_REL
+    allowed: dict[Path, str | bytes] = {}
+    for path, content in expected.items():
+        if is_within(path, skill_root):
+            allowed[path] = content
+        else:
+            errors.append(
+                f"{relative_label(root, path)}: generated target resolves outside skill directory"
+            )
+    return allowed
+
+
 def read_source_bytes(root: Path, path: Path, errors: list[str]) -> bytes | None:
     try:
         return path.read_bytes()
@@ -363,7 +387,7 @@ def expected_files(root: Path) -> tuple[dict[Path, str | bytes], list[str]]:
         expected[guide_file] = render_guide(package.name, title, purpose, mode)
         expected[process_file] = render_process(package.name, process_text, mode)
         expected[adapted_file] = render_adapted(adapted_text)
-    return expected, errors
+    return filter_outside_targets(root, expected, errors), errors
 
 
 def check(root: Path) -> list[str]:
